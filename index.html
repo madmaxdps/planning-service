@@ -609,6 +609,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 #gMulti[aria-pressed=true]{background:var(--acc)!important;color:#fff!important}
 .mbar{z-index:30}
 :root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) #hint{color:var(--mut)}
+#hint{background:var(--card)!important;color:var(--ink)!important;border-radius:14px;padding:10px 14px!important;box-shadow:var(--shadow);font-size:14px;line-height:1.4}#hint:empty{display:none}
 .swdocs{display:flex;flex-wrap:wrap;gap:6px}.swdocs .tb[aria-pressed=true]{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
 #dSw .opt.on{outline:3px solid var(--acc);outline-offset:1px}#dSw .opts{display:flex;flex-wrap:wrap;gap:6px}#dSw .opt{min-height:44px;padding:6px 12px}
 .drow .rhy{grid-column:1/-1;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0 10px}
@@ -1742,7 +1743,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.12 (28 nov.)';
+const APPV='2027.13 (28 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
