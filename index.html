@@ -612,6 +612,11 @@ table.g2{border-collapse:separate;border-spacing:0}
 .swdocs{display:flex;flex-wrap:wrap;gap:6px}.swdocs .tb[aria-pressed=true]{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
 #dSw .opt.on{outline:3px solid var(--acc);outline-offset:1px}#dSw .opts{display:flex;flex-wrap:wrap;gap:6px}#dSw .opt{min-height:44px;padding:6px 12px}
 .drow .rhy{grid-column:1/-1;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:0 10px}
+.wfc{background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 12px;box-shadow:inset 4px 0 0 var(--acc),var(--shadow);font-size:14px}
+.wfc b{display:block;font-size:15px;margin-bottom:6px}.wfc ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.wfc li{display:flex;gap:8px;align-items:flex-start;color:var(--mut)}.wfc li span{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--ink);font-weight:700;font-size:12px}
+.wfc li.ok{color:var(--ink)}.wfc li.ok span{background:var(--ok);color:#fff}.wfc li em{color:var(--ok);font-style:normal;font-weight:600}
+.wfc .acts{margin:8px 0 0}.wfc p{margin:0;color:var(--mut)}.wfc.sec{box-shadow:inset 4px 0 0 #f59e0b,var(--shadow)}
 </style>
 </head>
 <body>
@@ -663,6 +668,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 </header>
 <div class="pal" id="pal" role="toolbar" aria-label="Pinceaux"></div>
 <p class="hint" id="hint"></p>
+<div id="wf"></div>
 <div class="board" id="board"></div>
 <div class="acts edit" style="margin-top:10px"><button class="tb adm" id="autoFill" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Répartir bloc et consultation</button><button class="tb" id="perBtn">Saisir une période (vacances…)</button><button class="tb adm" id="undoFill" hidden>Annuler la répartition</button><span class="note" id="fillMsg"></span></div>
 <p class="ex" id="exLine" hidden>Équipe et planning d'exemple, à remplacer dans Réglages, Équipe.</p>
@@ -884,10 +890,10 @@ const norm=x=>{x=x&&typeof x==='object'?x:{};if(!Array.isArray(x.docs))x.docs=[]
   if(!x.v5){if(!x.posts.some(p=>p.id==='reu'))x.posts.push({id:'reu',code:'RÉU',label:'Réunion',color:'#5b6f78',cat:'travail',h:0,nw:0,ne:0,auto:false});x.v5=true}
   if(!x.v4){for(const p of x.posts)if(p.id==='rs'&&p.code==='RS')p.code='RQ';x.v4=true}
   if(!x.v3){for(const p of x.posts)if(p.id==='sspi'){p.auto=false;p.nw=0}x.v3=true}
-  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
+  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
 const ls=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){mem=false;return null}};
 let isSec=false,S,U,mem=true,canEdit=true,canAdmin=true,sb=null,prof=null,lastAt=null,pushT=null,prefT=null,base={},baseCfg='';
-const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
+const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
 if(REMOTE){const c=ls(KEY+'-cache');S=norm(c&&c.S);U=Object.assign({colors:{}},c&&c.U)}
 else{S=ls(KEY);if(!S||!S.docs||S.ex)S=sample();S=norm(S);U=Object.assign({me:S.me||'d0',mode:'w',colors:{}},ls(KEY+'-prefs'));delete S.me}
 const tint=c=>`background:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?20:38}%,var(--card));color:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?'var(--tm)':'30%'},var(--ink))`;
@@ -991,7 +997,7 @@ function warnsFor(k,d){
   return w;
 }
 
-function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});
+function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}catch(e){}
   const days=range(),d0=D(days[0]),d1=D(days[days.length-1]);
   $('title').innerHTML=mode==='w'?`Semaine du ${d0.getDate()} ${MO[d0.getMonth()]}<small>au ${d1.getDate()} ${MO[d1.getMonth()]} ${d1.getFullYear()}</small>`:`${MO[d0.getMonth()][0].toUpperCase()+MO[d0.getMonth()].slice(1)} ${d0.getFullYear()}<small>${S.docs.length} médecins</small>`;
   $('pal').innerHTML=S.posts.filter(allowed).map(p=>`<button class="chip" data-b="${esc(p.id)}" aria-pressed="${brush===p.id}"><i style="background:${esc(col(p))}"></i>${esc(p.code)}</button>`).join('')+`<button class="chip" data-b="x" aria-pressed="${brush==='x'}">Gomme</button>`;
@@ -1417,6 +1423,25 @@ $('mWho').onclick=()=>{U.me='';renderMe()};
 $('mPickL').addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;U.me=b.dataset.me;savePrefs();renderEditors();renderMe()});
 $('agenda').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(go){const c=$('dc-'+go.dataset.go);if(c)c.scrollIntoView({behavior:'smooth',block:'start'});return}const sl=e.target.closest('[data-sel]');if(sl){meSel=sl.dataset.sel;renderMe();return}const b=e.target.closest('[data-k]');if(b&&mayEdit(U.me))openCell(b.dataset.k,U.me)});
 $('mTeam').onclick=()=>showTab('Team');
+// ===== Circuit du planning : 1) répartir 2) compléter 3) transmettre au secrétariat =====
+const wfYm=()=>{const r=range();return r[Math.floor(r.length/2)].slice(0,7)};
+function missOf(ym){const [y,m]=ym.split('-').map(Number),N=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=N;i++){const k=ym+'-'+pad(i);for(const c of coverage(k))if(c.need>c.who.length)n+=c.need-c.who.length}return n}
+function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent||{})[ym],lab=ymLab(ym);
+  if(canAdmin){const auto=S.posts.filter(p=>p.auto).map(p=>p.id),done=Object.keys(S.plan).some(k=>k.startsWith(ym)&&Object.entries(S.plan[k]).some(([d,v])=>!DOC(d)?.tmp&&ids(v).some(x=>auto.includes(x)))),n=missOf(ym);
+    el.innerHTML=`<div class="wfc"><b>Préparer le planning de ${esc(lab)}</b><ol>
+      <li class="${done?'ok':''}"><span>1</span>Répartir le bloc et la consultation : chaque titulaire reçoit son temps minimum.</li>
+      <li class="${done?'ok':''}"><span>2</span>Compléter à la main si vous voulez du temps additionnel (toucher une case de votre ligne, ou « Sélection »).</li>
+      <li class="${sent?'ok':''}"><span>3</span>Transmettre au secrétariat, qui place les intérimaires sur les ${n} poste${n>1?'s':''} restant${n>1?'s':''}.${sent?` <em>Transmis le ${esc(D(sent.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li></ol>
+      <div class="acts"><button class="tb" id="wfSend">${sent?'Transmettre à nouveau':'Transmettre au secrétariat'}</button></div></div>`;return}
+  if(isSec){const L=Object.entries(S.sent||{}).filter(([y])=>y>=TK.slice(0,7)).sort();
+    el.innerHTML=L.length?L.map(([y,at])=>{const n=missOf(y);return `<div class="wfc sec"><b>Planning de ${esc(ymLab(y))} transmis le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</b><p>${n?`${n} poste${n>1?'s':''} à pourvoir par intérim (pastilles rouges sous les dates et liste des alertes).`:'Tous les postes sont pourvus.'}</p>${y!==ym?`<div class="acts"><button class="tb" data-wfgo="${esc(y)}">Afficher ${esc(ymLab(y))}</button></div>`:''}</div>`}).join(''):(`<div class="wfc sec"><p>Le planning de ${esc(lab)} est en préparation par l'administrateur. Une notification vous préviendra dès qu'il vous sera transmis.</p></div>`);return}
+  el.innerHTML=''}
+$('wf').addEventListener('click',async e=>{const g=e.target.closest('[data-wfgo]');if(g){mode='m';cur=g.dataset.wfgo+'-15';render();return}
+  const b=e.target.closest('#wfSend');if(!b||!twoTap(b,'Confirmer l\'envoi'))return;const ym=wfYm(),n=missOf(ym);
+  S.sent=Object.assign({},S.sent,{[ym]:new Date().toISOString()});save();render();
+  let msg='Planning de '+ymLab(ym)+' transmis au secrétariat';
+  if(REMOTE){try{const j=await fnCall('toSec',true,{ym,n});msg+=j.sent?' (notification envoyée)':' (aucune secrétaire n\'a activé les notifications : prévenez-la)'}catch(err){msg+=' (notification impossible : '+err.message+')'}}
+  sync(msg)});
 // ===== Notifications push =====
 let PUSH='unsupported';
 const FN=()=>CFG.url.replace(/\/+$/,'')+'/functions/v1/rappels';
@@ -1642,7 +1667,7 @@ async function pushRemote(){
   for(const [k,ds] of Object.entries(dels)){const {error}=await sb.from('assignments').delete().eq('day',k).in('doc_id',ds);if(error)err=error}
   if(!err){base=clone(S.plan);baseN=clone(S.notes||{})}
   if(!err&&canAdmin&&cfgOf(S)!==baseCfg){
-    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
+    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,sent:S.sent,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
     const r=await sb.from('service_state').update({data,updated_at:at,updated_by:prof.id}).eq('id',1).eq('updated_at',lastAt).select('updated_at');
     if(r.error)err=r.error;else if(!r.data.length){await pull();return sync('Les réglages avaient été modifiés sur un autre appareil : version la plus récente rechargée.',true)}
     else{lastAt=r.data[0].updated_at;baseCfg=cfgOf(S)}
@@ -1717,7 +1742,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.11 (28 nov.)';
+const APPV='2027.12 (28 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
