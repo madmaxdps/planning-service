@@ -818,6 +818,16 @@ table.g2{border-collapse:separate;border-spacing:0}
   <div class="acts"><button class="tb" id="dSwap" hidden>⇄ Échange</button><button class="tb" id="dReqGo" hidden>＋ Demande d'intérim</button></div><p class="note" id="dSwN" style="color:var(--red);margin:4px 0 0"></p>
   <div class="acts"><button class="tb" id="dClear">Tout retirer</button><span style="flex:1"></span><button class="tb" id="dClose" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700;min-width:120px">Terminé</button></div>
 </dialog>
+<dialog id="dChgM" class="sheet">
+  <h2 id="cmT">Discussion</h2>
+  <p class="note" id="cmW" style="margin:0 0 8px"></p>
+  <div id="cmL" style="display:grid;gap:6px;max-height:40vh;overflow:auto;margin-bottom:10px"></div>
+  <form id="fChgM" style="display:grid;gap:8px">
+   <div style="display:flex;gap:8px"><input class="in" id="cmIn" maxlength="140" style="height:44px;flex:1" placeholder="Votre message" autocomplete="off"><button class="tb" type="submit" id="cmS" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Envoyer</button></div>
+   <p class="note" style="margin:0;display:flex;justify-content:space-between"><span id="cmErr" style="color:var(--red)"></span><span id="cmN">0/140</span></p>
+   <div class="acts"><button class="tb" type="button" onclick="this.closest('dialog').close()">Fermer</button></div>
+  </form>
+</dialog>
 <dialog id="dProp" class="sheet">
   <h2 id="prT">Proposer une modification</h2>
   <form id="fProp" style="display:grid;gap:10px">
@@ -1567,7 +1577,7 @@ $('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await push
 $('pushTest').onclick=async()=>{pInfo('Envoi du test…');try{const j=await TO(fnCall('test',true),20000,'Le service de notifications ne répond pas.');const t=j.sent?'Notification de test envoyée : elle doit arriver dans quelques secondes.':j.failed?'Envoi refusé par le service du téléphone : touchez « Réactiver ».':'Aucun appareil enregistré pour ce compte.';pInfo(t,!j.sent);sync(t,!j.sent);if(!j.sent){$('pushOn').hidden=false;$('pushOn').textContent='Réactiver'}}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}};
 $('pushSend').onclick=async()=>{const b=$('pushSend');if(!twoTap(b,'Confirmer l\'envoi'))return;try{const j=await fnCall('send',true);sync(`${j.sent||0} notification(s) envoyée(s) à ${j.users||0} médecin(s) en retard`)}catch(e){sync(e.message,true)}finally{b.dataset.sure='';b.textContent='Envoyer maintenant une notification aux retardataires';b.style.fontSize=''}};
 setTimeout(()=>pushRefresh().catch(()=>{}));
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}if(e.data==='modifs'){loadChg();showTab('Me')}if(e.data==='chat'){loadChat();showTab('Chat')}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}if(e.data==='modifs'){loadChg();showTab(isSec?'Team':'Me')}if(e.data==='chat'){loadChat();showTab('Chat')}});
 $('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-pushon]');if(!b)return;e.stopImmediatePropagation();showTab('Set');const i=$('pushInfo');if(i){const d=i.closest('details');if(d)d.open=true;setTimeout(()=>i.scrollIntoView({block:'center'}),60)}if(PUSH!=='install')$('pushOn').click()},true);
 // ===== Saisie du planning : dates limites, rappels, suivi =====
 let ACC=[];
@@ -1799,7 +1809,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);canEdit=true;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab('Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
+  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -1820,7 +1830,7 @@ const fDay=k=>D(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',mont
 async function loadChg(){if(!sb)return;const {data,error}=await sb.from('change_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error)return;CHG=data||[];chgBadge();if(tab==='Me')renderMe();else render()}
 const chgTodo=()=>CHG.filter(r=>r.status==='proposed'&&(r.doc_id===U.me||canAdmin)&&!isSec);
 function chgBadge(){}
-function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · '+esc(noteTxt(r.note)):''}</small></div><div class="acts"><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div></div>`).join('')}
+function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · '+esc(noteTxt(r.note)):''}</small></div><div class="acts"><button class="tb" data-chm="${r.id}">💬 Discuter${(r.msgs||[]).length?' ('+r.msgs.length+')':''}</button><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div>${cmLast(r)}</div>`).join('')}
 async function chgRespond(id,ok){try{const {data,error}=await sb.rpc('respond_change',{p_id:id,p_accept:ok});if(error)throw error;
     if(data==='stale')sync('Le planning de ce jour a changé depuis la proposition : elle est annulée, le secrétariat doit en refaire une',true);
     else{sync(ok?'Modification acceptée : le planning est à jour':'Modification refusée');fnCall('chg',true,{id}).catch(()=>{})}}
@@ -1850,11 +1860,26 @@ $('fProp').onsubmit=async e=>{e.preventDefault();const v=prVal();if(v==null)retu
     try{const j=await fnCall('chg',true,{id:data});msg+=j.users==null?' (alerte non envoyée : fonction « rappels » pas à jour)':j.sent?' (alerte envoyée)':' (il n\'a pas encore activé les notifications)'}catch(x){}
     sync(msg);loadChg()}
   catch(x){$('prErr').textContent=/change_requests|propose_change|function/i.test(x.message||'')?'Les propositions ne sont pas encore activées : l\'administrateur doit exécuter la mise à jour SQL.':(x.message||String(x))}finally{$('prSend').disabled=false}};
+// --- discussion courte sous une proposition (140 caractères) ---
+let cmId=null;
+function cmLast(r){const m=(r.msgs||[]).slice(-1)[0];return m?`<small style="display:block;width:100%;margin-top:4px">💬 <b>${esc(m.name||'')}</b> : ${esc(m.t)}</small>`:''}
+function cmPaint(){const r=CHG.find(x=>x.id===cmId);if(!r)return;$('cmT').textContent='Discussion · '+(DOC(r.doc_id)?.name||'')+' · '+fDay(r.day);
+  $('cmW').innerHTML=esc(r.by_name||'Le secrétariat')+' propose : '+esc(lblv(r.old_post))+' → <b>'+esc(lblv(r.new_post))+'</b>'+(r.note?' · '+esc(r.note):'');
+  const L=r.msgs||[];$('cmL').innerHTML=L.length?L.map(m=>{const me=m.by===prof?.id;return `<div style="justify-self:${me?'end':'start'};max-width:85%;background:${me?'color-mix(in srgb,var(--blue) 18%,var(--card))':'var(--bg)'};border-radius:12px;padding:6px 10px"><small style="color:var(--mut)">${esc(me?'Vous':m.name||'')} · ${new Date(m.at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small><div>${esc(m.t)}</div></div>`}).join(''):'<p class="note" style="margin:0">Pas encore de message.</p>';
+  $('cmL').scrollTop=1e6}
+function openCm(id){cmId=id;$('cmIn').value='';$('cmN').textContent='0/140';$('cmErr').textContent='';cmPaint();if(!$('dChgM').open)$('dChgM').showModal();setTimeout(()=>$('cmIn').focus(),50)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-chm]');if(!b)return;e.stopPropagation();openCm(+b.dataset.chm)},true);
+$('cmIn').oninput=()=>{$('cmN').textContent=$('cmIn').value.length+'/140'};
+$('fChgM').onsubmit=async e=>{e.preventDefault();const t=$('cmIn').value.trim().slice(0,140);if(!t||!sb)return;$('cmS').disabled=true;$('cmErr').textContent='';
+  try{const {data,error}=await sb.rpc('comment_change',{p_id:cmId,p_text:t});if(error)throw error;const r=CHG.find(x=>x.id===cmId);if(r)r.msgs=data;$('cmIn').value='';$('cmN').textContent='0/140';cmPaint();
+    fnCall('chgc',true,{id:cmId}).catch(()=>{});loadChg()}
+  catch(x){$('cmErr').textContent=/comment_change|function/i.test(x.message||'')?'Discussion pas encore activée : l\'administrateur doit exécuter la mise à jour SQL.':(x.message||String(x))}finally{$('cmS').disabled=false}};
 function chgSecList(){const L=CHG.filter(r=>r.created_by===prof?.id).slice(0,8);if(!L.length)return '';
   const st={proposed:'⏳ en attente',accepted:'✅ acceptée',refused:'❌ refusée',cancelled:'annulée',stale:'périmée (planning modifié entre-temps)'};
-  return `<div class="wfc sec"><b>Mes propositions de modification</b><ul style="margin:6px 0 0;padding-left:18px">${L.map(r=>`<li style="margin:4px 0">${esc(DOC(r.doc_id)?.name||r.doc_id)}, ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → ${esc(lblv(r.new_post))} · <b>${st[r.status]||r.status}</b>${r.status==='proposed'?` <button class="tb" data-chx="${r.id}" style="height:30px">Annuler</button>`:''}</li>`).join('')}</ul></div>`}
+  return `<div class="wfc sec"><b>Mes propositions de modification</b><ul style="margin:6px 0 0;padding-left:18px">${L.map(r=>`<li style="margin:4px 0">${esc(DOC(r.doc_id)?.name||r.doc_id)}, ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → ${esc(lblv(r.new_post))} · <b>${st[r.status]||r.status}</b> <button class="tb" data-chm="${r.id}" style="height:30px">💬${(r.msgs||[]).length?' '+r.msgs.length:''}</button>${r.status==='proposed'?` <button class="tb" data-chx="${r.id}" style="height:30px">Annuler</button>`:''}${cmLast(r)}</li>`).join('')}</ul></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-chx]');if(!b)return;e.stopPropagation();if(!twoTap(b,'Sûr ?'))return;const {error}=await sb.rpc('cancel_change',{p_id:+b.dataset.chx});sync(error?'Annulation impossible : '+error.message:'Proposition annulée',!!error);loadChg()},true);
-function chgLive(){sb.channel('chg').on('postgres_changes',{event:'*',schema:'public',table:'change_requests'},pl=>{const r=pl.new;loadChg();
+function chgLive(){sb.channel('chg').on('postgres_changes',{event:'*',schema:'public',table:'change_requests'},pl=>{const r=pl.new;loadChg().then(()=>{if($('dChgM').open)cmPaint()});
+  const lm=r&&pl.eventType==='UPDATE'&&(r.msgs||[]).slice(-1)[0];if(lm&&lm.by!==prof?.id&&Date.now()-Date.parse(lm.at)<6e4&&(r.doc_id===U.me||r.created_by===prof?.id||canAdmin||isSec))sync('💬 '+(lm.name||'')+' : '+lm.t);
   if(r&&pl.eventType==='INSERT'&&r.status==='proposed'&&r.created_by!==prof?.id&&(r.doc_id===U.me||canAdmin)&&!isSec)sync('📝 Modification proposée par le secrétariat : voir Mon planning')}).subscribe()}
 // --- Chat de l'équipe ---
 const ATT={};let chatAtt=null;
@@ -1942,7 +1967,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.32 (30 nov.)';
+const APPV='2027.33 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
