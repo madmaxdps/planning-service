@@ -826,6 +826,9 @@ table.g2{border-collapse:separate;border-spacing:0}
   <h2 id="dDayT"></h2>
   <ul class="cv" id="dDayL"></ul>
   <p class="note" id="dDayF"></p>
+  <div id="dReq" hidden><p class="note" style="margin-bottom:4px"><b>Demande d'intérim</b> (administrateur) : ajoute un poste à pourvoir ce jour-là, que le secrétariat couvrira par un intérimaire.</p>
+  <ul class="cv" id="dReqL"></ul>
+  <div class="acts" style="margin-top:6px"><select class="in" id="dReqP" style="flex:1;height:44px" aria-label="Poste demandé"></select><button class="tb" id="dReqAdd">Demander</button></div></div>
   <p class="note remote" style="margin-bottom:0"><b>Historique du jour</b></p><ul class="hist remote" id="dDayH"></ul>
   <div class="acts"><span style="flex:1"></span><button class="tb" onclick="this.closest('dialog').close()">Fermer</button></div>
 </dialog>
@@ -893,10 +896,10 @@ const norm=x=>{x=x&&typeof x==='object'?x:{};if(!Array.isArray(x.docs))x.docs=[]
   if(!x.v5){if(!x.posts.some(p=>p.id==='reu'))x.posts.push({id:'reu',code:'RÉU',label:'Réunion',color:'#5b6f78',cat:'travail',h:0,nw:0,ne:0,auto:false});x.v5=true}
   if(!x.v4){for(const p of x.posts)if(p.id==='rs'&&p.code==='RS')p.code='RQ';x.v4=true}
   if(!x.v3){for(const p of x.posts)if(p.id==='sspi'){p.auto=false;p.nw=0}x.v3=true}
-  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
+  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!x.req||typeof x.req!=='object')x.req={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
 const ls=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){mem=false;return null}};
 let isSec=false,S,U,mem=true,canEdit=true,canAdmin=true,sb=null,prof=null,lastAt=null,pushT=null,prefT=null,base={},baseCfg='';
-const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,start:x.start,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
+const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,req:x.req,start:x.start,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
 if(REMOTE){const c=ls(KEY+'-cache');S=norm(c&&c.S);U=Object.assign({colors:{}},c&&c.U)}
 else{S=ls(KEY);if(!S||!S.docs||S.ex)S=sample();S=norm(S);U=Object.assign({me:S.me||'d0',mode:'w',colors:{}},ls(KEY+'-prefs'));delete S.me}
 const tint=c=>`background:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?20:38}%,var(--card));color:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?'var(--tm)':'30%'},var(--ink))`;
@@ -980,7 +983,7 @@ function range(){
 }
 function coverage(k){
   const we=isWE(k),out=[];
-  for(const p of S.posts){const need=needOf(p,k);const who=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id));if(need||who.length)out.push({p,need,who})}
+  for(const p of S.posts){const rq=+((S.req||{})[k]||{})[p.id]||0,need=needOf(p,k)+rq;const who=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id));if(need||who.length)out.push({p,need,who,rq})}
   return out;
 }
 const pctOf=id=>{const p=+(DOC(id)?.pct);return p>0&&p<=100?p/100:1};
@@ -1035,7 +1038,7 @@ function renderAlerts(days){
   const L=[];
   for(const k of days.filter(live)){
     const dd=D(k),lab=DW[dd.getDay()]+' '+dd.getDate();
-    for(const c of coverage(k))if(c.need>c.who.length)L.push(`${lab} : ${c.p.label} non pourvu (${c.who.length}/${c.need})`);
+    for(const c of coverage(k))if(c.need>c.who.length)L.push(`${lab} : ${c.p.label} non pourvu (${c.who.length}/${c.need})${c.rq?` · demande d'intérim de l'administrateur`:''}`);
     if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const c=capa(k,d.id);if(c.ind&&c.max<c.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name}, ${c.ind} indisponibilité(s), ${c.max} h possibles sur ${c.target} h`)}
     if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const w=weekH(k,d.id);if(w.any&&w.h<w.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name} à ${w.h} h, sous le repère indicatif de ${w.target} h`)}
     for(const d of S.docs){
@@ -1115,12 +1118,20 @@ $('dClear').onclick=()=>{const {k,d}=openC;if(canAdmin)setCell(k,d,null);else{co
 $('dClose').onclick=()=>$('dCell').close();
 for(const dl of document.querySelectorAll('dialog'))dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
 
+let reqK=null;
+function renderReq(k){reqK=k;const box=$('dReq');box.hidden=!(canAdmin&&!isSec);if(box.hidden)return;
+  const r=(S.req||{})[k]||{};
+  $('dReqL').innerHTML=Object.entries(r).filter(([,n])=>n>0).map(([pid,n])=>`<li><i style="background:${esc(col(P(pid)||{}))}"></i><span>${esc(P(pid)?.label||pid)} : ${n} intérimaire${n>1?'s':''} demandé${n>1?'s':''}</span><button class="tb" data-reqdel="${esc(pid)}" aria-label="Retirer une demande">Retirer</button></li>`).join('')||'<li><span>Aucune demande ce jour-là.</span></li>';
+  const keep=$('dReqP').value;$('dReqP').innerHTML=S.posts.filter(p=>(p.cat==='travail'||p.cat==='garde')&&!offDay(p,k)).map(p=>`<option value="${esc(p.id)}">${esc(p.code)} · ${esc(p.label)}</option>`).join('');if(keep&&[...$('dReqP').options].some(o=>o.value===keep))$('dReqP').value=keep}
+const reqSet=(k,pid,dn)=>{S.req=S.req||{};const r=S.req[k]=S.req[k]||{};r[pid]=Math.max(0,(+r[pid]||0)+dn);if(!r[pid])delete r[pid];if(!Object.keys(r).length)delete S.req[k];S.ex=false;save();render();openDay(k)};
+$('dReqAdd').onclick=()=>{if(reqK&&$('dReqP').value){reqSet(reqK,$('dReqP').value,1);sync('Demande d\'intérim ajoutée : elle apparaît dans les postes à pourvoir du secrétariat')}};
+$('dReqL').addEventListener('click',e=>{const b=e.target.closest('[data-reqdel]');if(b&&reqK)reqSet(reqK,b.dataset.reqdel,-1)});
 function openDay(k){
   const dd=D(k);$('dDayT').textContent=dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(isFer(k)?' · '+ferName(k)+' (férié)':'')+(vacOf(k)?' · '+vacOf(k):'');
   $('dDayL').innerHTML=coverage(k).map(c=>`<li><i style="background:${esc(col(c.p))}"></i><span>${esc(c.p.label)} : ${c.who.map(w=>esc(w.name)).join(', ')||'—'}</span><span class="${c.need>c.who.length?'ko':''}">${c.who.length}${c.need?'/'+c.need:''}</span></li>`).join('');
   const free=S.docs.filter(d=>!get(k,d.id));
   $('dDayF').textContent=free.length?'Non affectés : '+free.map(d=>d.name).join(', '):'Toute l\'équipe est affectée.';
-  $('dDay').showModal();
+  renderReq(k);if(!$('dDay').open)$('dDay').showModal();
   if(sb&&prof){$('dDayH').innerHTML='<li>Chargement…</li>';
     sb.from('assignment_log').select('*').eq('day',k).order('changed_at',{ascending:false}).limit(20).then(({data,error})=>{
       const code=v=>v?ids(v).map(id=>P(id)?.code||id).join('+'):'vide';
@@ -1686,7 +1697,7 @@ async function pushRemote(){
   for(const [k,ds] of Object.entries(dels)){const {error}=await sb.from('assignments').delete().eq('day',k).in('doc_id',ds);if(error)err=error}
   if(!err){base=clone(S.plan);baseN=clone(S.notes||{})}
   if(!err&&canAdmin&&cfgOf(S)!==baseCfg){
-    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,sent:S.sent,start:S.start,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
+    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,sent:S.sent,req:S.req,start:S.start,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
     const r=await sb.from('service_state').update({data,updated_at:at,updated_by:prof.id}).eq('id',1).eq('updated_at',lastAt).select('updated_at');
     if(r.error)err=r.error;else if(!r.data.length){await pull();return sync('Les réglages avaient été modifiés sur un autre appareil : version la plus récente rechargée.',true)}
     else{lastAt=r.data[0].updated_at;baseCfg=cfgOf(S)}
@@ -1761,7 +1772,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.16 (30 nov.)';
+const APPV='2027.17 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
