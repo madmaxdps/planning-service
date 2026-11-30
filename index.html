@@ -112,11 +112,21 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 .prf label{display:flex;align-items:center;gap:8px;font-size:14px}
 .prf input[type=color]{width:40px;height:36px;border:0;padding:0;background:none}
 .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{height:62px;border:0;background:none;cursor:pointer;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button i{font-style:normal;font-size:20px;line-height:1}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:700}
 .authing .tabs{display:none}
+.tabs button{position:relative}.tabs .dot{position:absolute;top:9px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--red,#e11d48);border:2px solid var(--bg)}
+.chat{display:flex;flex-direction:column;gap:8px;padding:4px 0 10px}
+.msg{max-width:85%;align-self:flex-start;background:var(--card);border-radius:18px 18px 18px 6px;padding:8px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff;border-radius:18px 18px 6px 18px}
+.msg .h{font-size:12px;opacity:.8;display:flex;gap:8px;align-items:center}.msg .h b{font-weight:700}
+.msg .b{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.4}
+.msg .del{border:0;background:none;color:inherit;opacity:.75;font-size:12px;cursor:pointer;padding:0 0 0 6px;margin-left:auto;text-decoration:underline}
+.chatf{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 0 10px;display:grid;gap:6px;z-index:2}
+.emo{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.emo button{flex:0 0 auto;font-size:22px;line-height:1;border:0;background:var(--soft);border-radius:12px;width:42px;height:40px;cursor:pointer}
+.chatf .row2{display:flex;gap:8px;align-items:flex-end}.chatf textarea{flex:1;min-height:44px;max-height:140px;resize:none;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--card);color:var(--ink)}
 .mehead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:4px 0 12px}
 .mt{text-align:center}.mt h1{flex:none;text-transform:capitalize}
 .who{border:0;background:none;color:var(--blue);font-size:15px;cursor:pointer;min-height:32px;text-decoration:underline}
@@ -689,6 +699,12 @@ table.g2{border-collapse:separate;border-spacing:0}
 </section>
 
 </div>
+<div class="tab" id="tabChat" hidden>
+<h1 style="margin:6px 0 14px">Chat de l'équipe</h1>
+<section style="margin-top:8px;background:var(--soft);padding:12px;border-radius:20px"><p class="note" style="margin:0 0 6px">Changements de planning et disponibilités. Lu par toute l'équipe et le secrétariat. Aucune donnée patient.</p>
+<div class="chat" id="chatL"></div></section>
+<form class="chatf" id="chatF"><div class="emo" id="chatE"></div><div class="row2"><textarea id="chatT" maxlength="1000" rows="1" placeholder="Votre message…" aria-label="Votre message"></textarea><button class="tb" id="chatS" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700;height:44px">Envoyer</button></div></form>
+</div>
 <div class="tab" id="tabSet" hidden>
 <h1 style="margin:6px 0 14px">Réglages</h1>
 <section style="margin-top:0">
@@ -774,7 +790,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 </section>
 </div>
 </div>
-<nav class="tabs" id="tabs"><button data-t="Me" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="1.6" fill="currentColor"/></svg>Mon planning</button><button data-t="Team" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.7-3 2.9-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.8c2.4-.3 4.3.9 5 3.7"/></svg>Équipe</button><button data-t="Set" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Réglages</button></nav>
+<nav class="tabs" id="tabs"><button data-t="Me" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="1.6" fill="currentColor"/></svg>Mon planning</button><button data-t="Team" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.7-3 2.9-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.8c2.4-.3 4.3.9 5 3.7"/></svg>Équipe</button><button data-t="Set" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Réglages</button><button data-t="Chat" aria-pressed="false" class="remote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V17h0A1.5 1.5 0 0 1 4 15.5z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>Chat<i class="dot" id="chatDot" hidden></i></button></nav>
 
 <dialog id="dCell" class="sheet">
   <h2 id="dCellT"></h2>
@@ -1336,7 +1352,7 @@ $('ics').onclick=()=>{
   textDialog('Mon agenda – '+MO[m]+' '+y,ev.length+' journée(s) pour '+DOC(U.me).name+'. Ouvrez le fichier .ics pour l\'ajouter à votre agenda.',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Planning service//FR',...ev,'END:VCALENDAR'].join('\r\n'),'planning-'+y+'-'+pad(m+1)+'.ics','text/calendar',false)};
 
 let tab='Me',meM=TK.slice(0,7),meW=monOf(TK),meSel=TK;
-function showTab(t){tab=t;for(const x of ['Me','Team','Set'])$('tab'+x).hidden=x!==t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===t);window.scrollTo(0,0);if(t==='Me')renderMe();else render()}
+function showTab(t){tab=t;for(const x of ['Me','Team','Set','Chat'])$('tab'+x).hidden=x!==t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===t);window.scrollTo(0,0);if(t==='Chat'){renderChat();return}if(t==='Me')renderMe();else render()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)showTab(b.dataset.t)});
 const ICP={travail:'<path d="M4 8h16v12H4z"/><path d="M9 8V5h6v3"/>',bloc:'<path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M12 9v6M9 12h6"/>',sspi:'<path d="M22 12h-4l-3 8-6-16-3 8H2"/>',cs:'<path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-3"/><circle cx="20" cy="11" r="2"/>',divld:'<path d="m18 2 4 4M17 7l3-3M19 9 8.7 19.3a1 1 0 0 1-1.4 0l-2.6-2.6a1 1 0 0 1 0-1.4L15 5M9 11l4 4M5 19l-3 3"/>',tnc:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',garde:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',repos:'<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M2 17h20M6 10V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>',off:'<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v3M10 2v3M14 2v3"/>',absence:'<path d="M13 8c0-2.8-2.2-5-5-5S3 5.2 3 8M13 8c0-2.8 2.2-5 5-5s5 2.2 5 5M13 8v14M9 22h8"/>',for:'<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',indispo:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',autre:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/>',astreinte:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',free:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'};
 const icoOf=p=>{const id=p?p.id:'free';const k=/^b\d/.test(id)||(p&&BLOC()&&p.id===BLOC().id)?'bloc':ICP[id]&&!['travail','garde','repos','absence','indispo','autre','astreinte','bloc'].includes(id)?id:p?(ICP[p.cat]?p.cat:'travail'):'free';return `<svg class="ico" viewBox="0 0 24 24">${ICP[k]}</svg>`};
@@ -1509,7 +1525,7 @@ $('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await push
 $('pushTest').onclick=async()=>{pInfo('Envoi du test…');try{const j=await TO(fnCall('test',true),20000,'Le service de notifications ne répond pas.');const t=j.sent?'Notification de test envoyée : elle doit arriver dans quelques secondes.':j.failed?'Envoi refusé par le service du téléphone : touchez « Réactiver ».':'Aucun appareil enregistré pour ce compte.';pInfo(t,!j.sent);sync(t,!j.sent);if(!j.sent){$('pushOn').hidden=false;$('pushOn').textContent='Réactiver'}}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}};
 $('pushSend').onclick=async()=>{const b=$('pushSend');if(!twoTap(b,'Confirmer l\'envoi'))return;try{const j=await fnCall('send',true);sync(`${j.sent||0} notification(s) envoyée(s) à ${j.users||0} médecin(s) en retard`)}catch(e){sync(e.message,true)}finally{b.dataset.sure='';b.textContent='Envoyer maintenant une notification aux retardataires';b.style.fontSize=''}};
 setTimeout(()=>pushRefresh().catch(()=>{}));
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}if(e.data==='chat'){loadChat();showTab('Chat')}});
 $('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-pushon]');if(!b)return;e.stopImmediatePropagation();showTab('Set');const i=$('pushInfo');if(i){const d=i.closest('details');if(d)d.open=true;setTimeout(()=>i.scrollIntoView({block:'center'}),60)}if(PUSH!=='install')$('pushOn').click()},true);
 // ===== Saisie du planning : dates limites, rappels, suivi =====
 let ACC=[];
@@ -1738,7 +1754,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);canEdit=true;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}
+  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -1752,6 +1768,34 @@ async function afterLogin(){
      const plan=S.plan;S=norm(Object.assign({},pl.new.data,{plan,notes:S.notes}));lastAt=pl.new.updated_at;baseCfg=cfgOf(S);ls(KEY+'-cache',{S,U});renderEditors();render();sync('Réglages mis à jour par l\'administrateur');
    }).subscribe();
 }
+// --- Chat de l'équipe ---
+let chat=[],chatErr='';const CHK=KEY+'-chatseen';
+const EMO=['👍','👌','✅','❌','🙏','😊','😅','😂','🤔','👋','🔄','📅','🏥','💉','☕','🎉','❤️','😴'];
+$('chatE').innerHTML=EMO.map(e=>`<button type="button" data-emo="${e}" aria-label="Insérer ${e}">${e}</button>`).join('');
+$('chatE').addEventListener('click',e=>{const b=e.target.closest('[data-emo]');if(!b)return;const t=$('chatT'),a=t.selectionStart??t.value.length,z=t.selectionEnd??a;t.value=t.value.slice(0,a)+b.dataset.emo+t.value.slice(z);t.focus();const p=a+b.dataset.emo.length;try{t.setSelectionRange(p,p)}catch(x){}});
+$('chatT').addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'});
+$('chatT').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('chatF').requestSubmit()}});
+const chatSeen=()=>+(localStorage.getItem(CHK)||0);
+function chatDot(){const last=chat.length?chat[chat.length-1]:null;$('chatDot').hidden=!(last&&tab!=='Chat'&&last.id>chatSeen()&&last.by_user!==prof?.id)}
+function renderChat(){const el=$('chatL');if(!el)return;
+  if(chatErr){el.innerHTML=`<p class="note">${esc(chatErr)}</p>`;$('chatF').hidden=true;return}$('chatF').hidden=false;
+  let day='';el.innerHTML=chat.length?chat.map(m=>{const t=new Date(m.at),dk=t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),me=m.by_user===prof?.id;
+    const sep=dk!==day?(day=dk,`<p class="note" style="text-align:center;margin:6px 0 0">${esc(dk)}</p>`):'';
+    return sep+`<div class="msg${me?' me':''}"><div class="h"><b>${esc(me?'Moi':m.by_name||'?')}</b><span>${pad(t.getHours())}:${pad(t.getMinutes())}</span>${me||canAdmin?`<button class="del" data-cdel="${m.id}">Supprimer</button>`:''}</div><div class="b">${esc(m.body)}</div></div>`}).join(''):'<p class="note">Aucun message pour l\'instant. Écrivez le premier !</p>';
+  if(tab==='Chat'){if(chat.length)localStorage.setItem(CHK,String(chat[chat.length-1].id));setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)}chatDot()}
+async function loadChat(){if(!sb)return;const {data,error}=await sb.from('chat').select('*').order('at',{ascending:false}).limit(150);
+  if(error){chatErr=/chat|relation|schema/i.test(error.message||'')?'Le chat n\'est pas encore activé : l\'administrateur doit exécuter la mise à jour SQL du chat.':'Chat indisponible : '+error.message;renderChat();return}
+  chatErr='';chat=(data||[]).reverse();renderChat()}
+$('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.trim();if(!txt||!sb)return;$('chatS').disabled=true;
+  try{const {data,error}=await sb.from('chat').insert({body:txt.slice(0,1000)}).select().single();if(error)throw error;
+    t.value='';t.style.height='';if(!chat.some(m=>m.id===data.id))chat.push(data);renderChat();
+    fnCall('chat',true,{id:data.id}).catch(()=>{})}
+  catch(x){sync('Message non envoyé : '+(x.message||x),true)}finally{$('chatS').disabled=false}};
+$('chatL').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b||!twoTap(b,'Sûr ?'))return;const id=+b.dataset.cdel;
+  const {error}=await sb.from('chat').delete().eq('id',id);if(error)return sync('Suppression impossible : '+error.message,true);chat=chat.filter(m=>m.id!==id);renderChat()});
+function chatLive(){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb&&prof)loadChat()});sb.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'chat'},pl=>{const m=pl.new;if(!m||chat.some(x=>x.id===m.id))return;chat.push(m);renderChat();
+    if(m.by_user!==prof?.id&&tab!=='Chat')sync('Nouveau message dans le chat : '+(m.by_name||'')+(m.body?' · '+String(m.body).slice(0,60):''))})
+  .on('postgres_changes',{event:'DELETE',schema:'public',table:'chat'},pl=>{const id=pl.old?.id;if(id){chat=chat.filter(m=>m.id!==id);renderChat()}}).subscribe()}
 async function boot(){
   if(!REMOTE)return startApp();
   document.body.classList.add('authing');
@@ -1773,7 +1817,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.18 (30 nov.)';
+const APPV='2027.19 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
