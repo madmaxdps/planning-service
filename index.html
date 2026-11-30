@@ -1647,22 +1647,30 @@ $('gMulti').onclick=()=>{msel=msel?null:new Set();brush=null;render();mselPaint(
 $('mBarX').onclick=()=>{msel=null;mselPaint()};
 document.body.appendChild($('mBar'));
 $('agenda').addEventListener('click',e=>{if(!msel)return;const b=e.target.closest('[data-k],[data-sel]');if(!b||b.disabled)return;e.stopImmediatePropagation();e.preventDefault();const x=mk(b.dataset.k||b.dataset.sel,U.me);msel.has(x)?msel.delete(x):msel.add(x);mselPaint()},true);
-$('board').addEventListener('click',e=>{if(!msel)return;const b=e.target.closest('[data-k][data-d]');e.stopImmediatePropagation();e.preventDefault();if(!b)return;if(!mayEdit(b.dataset.d)){sync('Vous ne pouvez modifier que votre ligne',true);return}const x=mk(b.dataset.k,b.dataset.d);msel.has(x)?msel.delete(x):msel.add(x);mselPaint()},true);
+$('board').addEventListener('click',e=>{if(!msel)return;const b=e.target.closest('[data-k][data-d]');e.stopImmediatePropagation();e.preventDefault();if(!b)return;if(!mayEdit(b.dataset.d)&&!(isSec&&sb&&DOC(b.dataset.d))){sync('Vous ne pouvez modifier que votre ligne',true);return}const x=mk(b.dataset.k,b.dataset.d);msel.has(x)?msel.delete(x):msel.add(x);mselPaint()},true);
 const mselDocs=()=>[...new Set([...msel].map(x=>mkS(x)[1]))];
-function multiOpts(){const ds=mselDocs(),posts=S.posts.filter(p=>allowed(p)&&(canAdmin||ds.every(d=>isSec&&DOC(d)?.tmp)||!p.auto));
+function multiOpts(){const ds=mselDocs(),posts=S.posts.filter(p=>allowed(p)&&(canAdmin||isSec||!p.auto));const np=isSec?[...msel].filter(x=>!mayEdit(mkS(x)[1])).length:0;
   const L=[...msel].map(mkS).sort();$('dMultiT').textContent=msel.size+' case'+(msel.size>1?'s':'')+' : '+L.slice(0,8).map(([k,d])=>(ds.length>1?(DOC(d)?.name||d)+' ':'')+D(k).getDate()+' '+MOS[D(k).getMonth()]).join(', ')+(L.length>8?'…':'');
-  $('mModeN').textContent=mmode==='r'?'Le poste choisi remplace ce qui était saisi'+(canAdmin?'.':' (le bloc et la consultation posés par l\'administrateur sont gardés).'):'Le poste choisi s\'ajoute à ce qui est déjà saisi (ex. réunion, garde de nuit après une journée).';
+  $('mModeN').textContent=(np?np+' case(s) de médecin : une proposition sera envoyée pour chacune, à valider par le médecin. ':'')+(mmode==='r'?'Le poste choisi remplace ce qui était saisi'+(canAdmin?'.':' (le bloc et la consultation posés par l\'administrateur sont gardés).'):'Le poste choisi s\'ajoute à ce qui est déjà saisi (ex. réunion, garde de nuit après une journée).');
   $('mOpts').innerHTML=`<div class="opts">${posts.map(p=>`<button class="opt" data-mp="${esc(p.id)}" style="${tint(esc(col(p)))}"><span><b>${esc(p.code)}</b><small style="display:block;font-weight:400;font-size:12px;line-height:1.2">${esc(p.label)}</small></span></button>`).join('')}</div>`}
 $('mBarGo').onclick=()=>{if(!msel||!msel.size)return;multiOpts();$('dMulti').showModal()};
 $('mMode').addEventListener('click',e=>{const b=e.target.closest('[data-mm]');if(!b)return;mmode=b.dataset.mm;for(const x of $('mMode').children)x.setAttribute('aria-pressed',x===b);multiOpts()});
+// secrétariat : les cases d'un médecin deviennent des propositions (une par case)
+async function multiProp(list,valOf){let ok=0,ko=0,last='';for(const [k,d] of list){const cur=get(k,d)||'',v=valOf(k,d,cur);if(v==null||(v||'')===cur)continue;
+    try{const {data,error}=await sb.rpc('propose_change',{p_day:k,p_doc:d,p_new:v,p_note:''});if(error)throw error;ok++;fnCall('chg',true,{id:data}).catch(()=>{})}catch(e){ko++;last=e.message||String(e)}}
+  loadChg();return ok?`${ok} proposition(s) envoyée(s) aux médecins`+(ko?` · ${ko} impossible(s) : ${last}`:''):ko?'Propositions impossibles : '+last:''}
 function multiDone(msg){save();$('dMulti').close();msel=null;render();if(tab==='Me')renderMe();mselPaint();sync(msg)}
-$('mOpts').addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(!b||!msel)return;const pid=b.dataset.mp;
-  for(const [k,d] of [...msel].map(mkS)){if(!mayEdit(d)||offDay(P(pid),k))continue;if(mmode==='r'){const keep=canAdmin?null:autoOnly(get(k,d));if(keep)(S.plan[k]=S.plan[k]||{})[d]=keep;else setCell(k,d,null)}
+$('mOpts').addEventListener('click',async e=>{const b=e.target.closest('[data-mp]');if(!b||!msel)return;const pid=b.dataset.mp;
+  const pr=[...msel].map(mkS).filter(([k,d])=>!mayEdit(d)&&isSec&&!offDay(P(pid),k));let pm='';
+  if(pr.length){b.disabled=true;pm=await multiProp(pr,(k,d,cur)=>mmode==='r'?pid:(combine(cur,pid)||cur));b.disabled=false}
+  const mine=[...msel].map(mkS).filter(([k,d])=>mayEdit(d));if(!mine.length){$('dMulti').close();msel=null;render();mselPaint();sync(pm||'Rien à modifier',!pm);return}
+  for(const [k,d] of mine){if(offDay(P(pid),k))continue;if(mmode==='r'){const keep=canAdmin?null:autoOnly(get(k,d));if(keep)(S.plan[k]=S.plan[k]||{})[d]=keep;else setCell(k,d,null)}
     if(!ids(get(k,d)).includes(pid))setCell(k,d,pid)}
-  multiDone(msel.size+' case(s) modifiée(s) : '+(P(pid)?.label||pid))});
-$('mErase').onclick=()=>{const b=$('mErase');if(!msel||!twoTap(b,'Confirmer l\'effacement'))return;const n=msel.size;
+  multiDone(mine.length+' case(s) modifiée(s) : '+(P(pid)?.label||pid)+(pm?' · '+pm:''))});
+$('mErase').onclick=async()=>{const b=$('mErase');if(!msel||!twoTap(b,'Confirmer l\'effacement'))return;
+  const pr=[...msel].map(mkS).filter(([k,d])=>!mayEdit(d)&&isSec);const pm=pr.length?await multiProp(pr,()=>''):'';const n=[...msel].map(mkS).filter(([k,d])=>mayEdit(d)).length;
   for(const [k,d] of [...msel].map(mkS)){if(!mayEdit(d))continue;const keep=canAdmin?null:autoOnly(get(k,d));if(keep)(S.plan[k]=S.plan[k]||{})[d]=keep;else setCell(k,d,null);pruneNotes(k,d)}
-  b.dataset.sure='';b.textContent='Effacer ces jours';b.style.fontSize='';multiDone(n+' case(s) effacée(s)')};
+  b.dataset.sure='';b.textContent='Effacer ces jours';b.style.fontSize='';multiDone(n+' case(s) effacée(s)'+(pm?' · '+pm:''))};
 $('dMulti').addEventListener('close',()=>{const b=$('mErase');b.dataset.sure='';b.textContent='Effacer ces jours';b.style.fontSize=''});
 // ===== Échanges entre collègues =====
 let SW=[],SWE={},HASSW=true,swScope='me',swTodo0=0;
@@ -2041,7 +2049,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.39 (30 nov.)';
+const APPV='2027.40 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
