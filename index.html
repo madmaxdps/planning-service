@@ -1102,7 +1102,7 @@ const worked=(k,d)=>PS(k,d).some(p=>p.cat==='travail'||p.cat==='garde');
 function gap3(ym){
   const ms=last3(ym),days={};let tot=0,sp=0;
   const av={};for(const d of S.docs.filter(x=>!x.tmp)){days[d.id]=0;av[d.id]=pctOf(d.id)*availOf([...ms],d.id);sp+=av[d.id]}
-  for(const [k,day] of Object.entries(S.plan)){if(!ms.has(k.slice(0,7)))continue;for(const d in day)if(d in days&&worked(k,d)){days[d]++;tot++}}
+  for(const [k,day] of Object.entries(S.plan)){if(!ms.has(k.slice(0,7))||!live(k))continue;for(const d in day)if(d in days&&worked(k,d)){days[d]++;tot++}}
   const out={};for(const d of S.docs)out[d.id]=d.tmp?{n:0,gap:0}:{n:days[d.id],gap:sp?Math.round((days[d.id]-tot*av[d.id]/sp)*10)/10:0};return out;
 }
 function renderStats(){
@@ -1112,10 +1112,10 @@ function renderStats(){
   const rows=S.docs.map(doc=>{const r={name:doc.name,pct:+doc.pct||100,g:0,gwe:0,ast:0,trav:0,abs:0,h:0};
     for(const [k,day] of Object.entries(S.plan)){if(!k.startsWith(pre))continue;for(const p of ids(day[doc.id]).map(P).filter(Boolean)){
       r.h+=hrs(p,k);if(p.cat==='garde'){r.g++;if(isWE(k))r.gwe++}else if(p.cat==='astreinte')r.ast++;else if(p.cat==='travail')r.trav++;else if(p.cat==='absence')r.abs++}}
-    r.gap=G3[doc.id].gap;return r});
+    r.gap=doc.tmp?null:G3[doc.id].gap;return r});
   const mx=Math.max(1,...rows.map(r=>r.g));
   $('stats').innerHTML='<thead><tr><th>Médecin</th><th>Gardes</th><th>dont WE/fériés</th><th>Astr.</th><th>Jours trav.</th><th>Absences</th><th>Heures</th><th title="Jours travaillés sur les 3 derniers mois, comparés à la part attendue selon la quotité et les jours disponibles (congés et formations déduits)">Écart 3 mois</th></tr></thead><tbody>'+
-   rows.map(r=>`<tr><td>${esc(r.name)}${r.pct&&r.pct<100?` <small style="color:var(--mut)">${r.pct} %</small>`:''}</td><td class="g">${r.g}<span class="bar" style="width:${r.g/mx*40}px"></span></td><td>${r.gwe}</td><td>${r.ast}</td><td>${r.trav}</td><td>${r.abs}</td><td>${r.h}</td><td style="color:${Math.abs(r.gap)>=2?(r.gap>0?'var(--red)':'#b7791f'):'var(--ok)'};font-weight:700">${r.gap>0?'+':''}${r.gap} j</td></tr>`).join('')+'</tbody>';
+   rows.map(r=>`<tr><td>${esc(r.name)}${r.pct&&r.pct<100?` <small style="color:var(--mut)">${r.pct} %</small>`:''}</td><td class="g">${r.g}<span class="bar" style="width:${r.g/mx*40}px"></span></td><td>${r.gwe}</td><td>${r.ast}</td><td>${r.trav}</td><td>${r.abs}</td><td>${r.h}</td>${r.gap==null?'<td title="Intérim : hors équilibre des jours" style="color:var(--mut)">—</td>':`<td style="color:${Math.abs(r.gap)>=2?(r.gap>0?'var(--red)':'#b7791f'):'var(--ok)'};font-weight:700">${r.gap>0?'+':''}${r.gap} j</td>`}</tr>`).join('')+'</tbody>';
 }
 
 function pruneNotes(k,d){const o=((S.notes||{})[k]||{})[d];if(!o)return;const have=ids(get(k,d));for(const id of Object.keys(o))if(!have.includes(id))delete o[id];if(!Object.keys(o).length){delete S.notes[k][d];if(!Object.keys(S.notes[k]).length)delete S.notes[k]}}
@@ -1255,7 +1255,7 @@ $('autoFill').onclick=()=>{
   for(const d of S.docs){cnt[d.id]={};tot[d.id]=0}
   for(const [k,day] of Object.entries(S.plan)){if(!months.has(k.slice(0,7))||!live(k))continue;for(const [d,v] of Object.entries(day)){if(!cnt[d])continue;for(const pid of ids(v))cnt[d][pid]=(cnt[d][pid]||0)+1;if(worked(k,d))tot[d]++}}
   // poids de chacun = quotité × jours disponibles (congés et formations déduits)
-  const W=Math.max(1,...S.docs.map(d=>availOf([...months],d.id))),eff={};for(const d of S.docs)eff[d.id]=Math.max(.05,pctOf(d.id)*availOf([...months],d.id)/W);
+  const W=Math.max(1,...docs.map(d=>availOf([...months],d.id))),eff={};for(const d of docs)eff[d.id]=Math.max(.05,pctOf(d.id)*availOf([...months],d.id)/W);
   // libre : rien ce jour-là (ou seulement une garde de nuit), pas de garde la veille
   const isFree=(k,d)=>{const m=PS(k,d).filter(x=>x.cat!=='autre');if(m.length&&!(m.length===1&&m[0].cat==='garde'&&!isWE(k)))return false;return !PS(addD(k,-1),d).some(x=>x.cat==='garde')};
   // heures manquantes pour atteindre le minimum de la semaine (42 h × quotité, congés déduits)
@@ -1293,7 +1293,7 @@ $('autoFill').onclick=()=>{
     }
   }
   // 2) temps hebdomadaire : ceux encore sous le minimum reçoivent des jours en plus (jamais moins, plus possible)
-  const present=k=>S.docs.filter(d=>worked(k,d.id)).length;
+  const present=k=>docs.filter(d=>worked(k,d.id)).length;
   const weeks=[...new Set(days.map(monOf))];let short=new Set();
   for(const wk of weeks){
     for(const d of [...docs].sort(()=>Math.random()-.5)){
@@ -1931,7 +1931,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.29 (30 nov.)';
+const APPV='2027.30 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
