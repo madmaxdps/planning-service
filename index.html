@@ -1028,6 +1028,7 @@ function range(){
   if(mode==='w'){const mon=addD(cur,-((D(cur).getDay()+6)%7));return Array.from({length:7},(_,i)=>addD(mon,i))}
   const d=D(cur),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate();return Array.from({length:n},(_,i)=>y+'-'+pad(m+1)+'-'+pad(i+1));
 }
+const gap=c=>c.need>c.who.length&&(c.p.auto||c.rq)?c.need-c.who.length:0;
 function coverage(k){
   const we=isWE(k),out=[];
   for(const p of S.posts){const rq=+((S.req||{})[k]||{})[p.id]||0,need=needOf(p,k)+rq;const who=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id));if(need||who.length)out.push({p,need,who,rq})}
@@ -1061,7 +1062,7 @@ function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}ca
   const ini=n=>n.split(/[\s-]+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
   let h=`<table class="g g2 ${mode==='w'?'wk':'mo'}"><thead><tr><th class="nm"><span class="sr">Médecin</span></th>`;
   for(const k of days){
-    const cv=live(k)?coverage(k):[],miss=cv.reduce((s,c)=>s+Math.max(0,c.need-c.who.length),0),dd=D(k);
+    const cv=live(k)?coverage(k):[],miss=cv.reduce((s,c)=>s+gap(c),0),dd=D(k);
     h+=`<th class="${isWE(k)?'we':''} ${isFer(k)?'fer':''} ${vacOf(k)?'vac':''} ${k===TK?'today':''}" ${isFer(k)||vacOf(k)?`title="${esc([ferName(k),vacOf(k)].filter(Boolean).join(' · '))}"`:''}><button data-day="${k}" aria-label="Couverture du ${dd.getDate()} ${MO[dd.getMonth()]}${isFer(k)?', férié ('+esc(ferName(k))+')':''}${vacOf(k)?', '+esc(vacOf(k)):''}${miss?', '+miss+' poste(s) à pourvoir':''}"><span class="dw">${DW[dd.getDay()]}</span><span class="dn">${dd.getDate()}</span><span class="cv2 ${miss?'ko':''}">${miss?miss:''}</span>${closedTxt(k)?`<span class="clz" title="${esc(closedTxt(k))}">${blocClosed(k)?'fermé':'−'+(S.rooms||[]).filter(r=>r.on&&closedOn(k,r.id)).length}</span>`:''}</button></th>`;
   }
   h+='</tr></thead><tbody>';
@@ -1085,7 +1086,7 @@ function renderAlerts(days){
   const L=[];
   for(const k of days.filter(live)){
     const dd=D(k),lab=DW[dd.getDay()]+' '+dd.getDate();
-    for(const c of coverage(k))if(c.need>c.who.length)L.push(`${lab} : ${c.p.label} non pourvu (${c.who.length}/${c.need})${c.rq?` · demande d'intérim de l'administrateur`:''}`);
+    for(const c of coverage(k))if(gap(c))L.push(`${lab} : ${c.p.label} non pourvu (${c.who.length}/${c.need})${c.rq?` · demande d'intérim de l'administrateur`:''}`);
     if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const c=capa(k,d.id);if(c.ind&&c.max<c.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name}, ${c.ind} indisponibilité(s), ${c.max} h possibles sur ${c.target} h`)}
     if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const w=weekH(k,d.id);if(w.any&&w.h<w.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name} à ${w.h} h, sous le repère indicatif de ${w.target} h`)}
     for(const d of S.docs){
@@ -1177,7 +1178,7 @@ $('dReqAdd').onclick=()=>{if(reqK&&$('dReqP').value){reqSet(reqK,$('dReqP').valu
 $('dReqL').addEventListener('click',e=>{const b=e.target.closest('[data-reqdel]');if(b&&reqK)reqSet(reqK,b.dataset.reqdel,-1)});
 function openDay(k){
   const dd=D(k);$('dDayT').textContent=dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(isFer(k)?' · '+ferName(k)+' (férié)':'')+(vacOf(k)?' · '+vacOf(k):'');
-  $('dDayL').innerHTML=coverage(k).map(c=>`<li><i style="background:${esc(col(c.p))}"></i><span>${esc(c.p.label)} : ${c.who.map(w=>esc(w.name)).join(', ')||'—'}</span><span class="${c.need>c.who.length?'ko':''}">${c.who.length}${c.need?'/'+c.need:''}</span></li>`).join('');
+  $('dDayL').innerHTML=coverage(k).map(c=>`<li><i style="background:${esc(col(c.p))}"></i><span>${esc(c.p.label)} : ${c.who.map(w=>esc(w.name)).join(', ')||'—'}</span><span class="${gap(c)?'ko':''}">${c.who.length}${c.need?'/'+c.need:''}</span></li>`).join('');
   const free=S.docs.filter(d=>!get(k,d.id));
   $('dDayF').textContent=free.length?'Non affectés : '+free.map(d=>d.name).join(', '):'Toute l\'équipe est affectée.';
   renderReq(k);if(!$('dDay').open)$('dDay').showModal();
@@ -1504,7 +1505,7 @@ $('agenda').addEventListener('click',e=>{const go=e.target.closest('[data-go]');
 $('mTeam').onclick=()=>showTab('Team');
 // ===== Circuit du planning : 1) répartir 2) compléter 3) transmettre au secrétariat =====
 const wfYm=()=>{const r=range(),y=r[Math.floor(r.length/2)].slice(0,7);return S.start&&y<S.start.slice(0,7)?S.start.slice(0,7):y};
-function missOf(ym){const [y,m]=ym.split('-').map(Number),N=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=N;i++){const k=ym+'-'+pad(i);if(!live(k))continue;for(const c of coverage(k))if(c.need>c.who.length)n+=c.need-c.who.length}return n}
+function missOf(ym){const [y,m]=ym.split('-').map(Number),N=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=N;i++){const k=ym+'-'+pad(i);if(!live(k))continue;for(const c of coverage(k))n+=gap(c)}return n}
 function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent||{})[ym],fin=(S.final||{})[ym],lab=ymLab(ym);
   if(canAdmin){const auto=S.posts.filter(p=>p.auto).map(p=>p.id),done=Object.keys(S.plan).some(k=>k.startsWith(ym)&&Object.entries(S.plan[k]).some(([d,v])=>!DOC(d)?.tmp&&ids(v).some(x=>auto.includes(x)))),n=missOf(ym);
     el.innerHTML=`<div class="wfc"><b>Préparer le planning de ${esc(lab)}</b><ol>
@@ -1927,7 +1928,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.27 (30 nov.)';
+const APPV='2027.28 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
