@@ -242,7 +242,7 @@ dialog::backdrop{background:rgb(0 0 0/.35);backdrop-filter:blur(2px)}
 :root[data-skin=nuit]{--tm:45%;color-scheme:dark;--bg:#0b1220;--card:#131c2e;--soft:#1c273d;--line:#22304a;--ink:#e7eefc;--mut:#8fa0bf;--acc:#3dd6b0;--blue:#3dd6b0;--ok:#3dd6b0;--shadow:0 1px 0 #ffffff08 inset,0 8px 24px #0006}
 :root[data-skin=nuit] .hero{background:linear-gradient(135deg,#17233a,#0f1a2c)}
 /* piste 3 : Pastel */
-:root[data-skin=pastel]{color-scheme:light;--bg:#fbf6ef;--card:#ffffff;--soft:#f3ece3;--line:#efe6da;--ink:#2a2420;--mut:#8a7d71;--acc:#e8735a;--blue:#e8735a;--ok:#4f9d7a;--shadow:0 2px 0 #00000005,0 10px 30px #8a6d5014}
+:root[data-skin=pastel]{color-scheme:light;--bg:#f4f2ee;--card:#ffffff;--soft:#ebe7e1;--line:#e3ded6;--ink:#262a2c;--mut:#7d7770;--acc:#2f8f8a;--blue:#2f8f8a;--ok:#4f9d7a;--shadow:0 2px 0 #00000005,0 10px 30px #4a5a5814}
 :root[data-skin=pastel] .hero,:root[data-skin=pastel] .grp2,:root[data-skin=pastel] .kpi,:root[data-skin=pastel] details{border-radius:28px}
 :root[data-skin=pastel] h1{font-weight:700;letter-spacing:-.02em}
 /* ---- grille équipe v2 ---- */
@@ -581,20 +581,30 @@ table.g2{border-collapse:separate;border-spacing:0}
 .vwd .lg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 14px;font-size:12px;font-weight:500;color:var(--mut)}
 .vwd .lg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
 /* Bandeau uni (27/11) : couleur pleine, sans dégradé */
+:root[data-skin=pastel]{--band:#3f807d}
+:root[data-skin=pastel] .tabs button[aria-pressed=true] svg{color:#fff;border-radius:12px;padding:3px;width:34px;height:30px}
+:root[data-skin=pastel] .mehead h1,:root[data-skin=pastel] #tabTeam header h1,:root[data-skin=pastel] #tabSet h1{color:#fff}
+:root[data-skin=pastel] #tabTeam header h1 small,:root[data-skin=pastel] #hint,:root[data-skin=pastel] .sync{color:rgb(255 255 255/.88)}
+:root[data-skin=pastel] .mehead .ib,:root[data-skin=pastel] #tabTeam header .ib,:root[data-skin=pastel] #tabTeam header .tb{background:rgb(255 255 255/.2);color:#fff;border-color:transparent;box-shadow:none}
+:root[data-skin=pastel] .who{background:rgb(255 255 255/.22);color:#fff}
+:root[data-skin=pastel] .mseg,:root[data-skin=pastel] #tabTeam .seg{background:rgb(255 255 255/.2)}
+:root[data-skin=pastel] .mseg button,:root[data-skin=pastel] #tabTeam .seg button{color:#fff}
+:root[data-skin=pastel] .mseg button[aria-pressed=true],:root[data-skin=pastel] #tabTeam .seg button[aria-pressed=true]{background:#fff;color:var(--band)}
 :root[data-skin=vif]{--band:#4338ca}:root[data-skin=lagon]{--band:#0277b6}:root[data-skin=soleil]{--band:#e11d48}:root[data-skin=jade]{--band:#047857}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) body{background:linear-gradient(var(--band),var(--band)) top/100% 250px no-repeat,var(--bg)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) body{background:linear-gradient(var(--band),var(--band)) top/100% 250px no-repeat,var(--bg)}
 #mTitle{font-size:22px!important;line-height:1.2}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .mseg button[aria-pressed=true],:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) #tabTeam .seg button[aria-pressed=true]{color:var(--band)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .teamlink{color:var(--band)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .dchip.on{background:var(--acc);color:#fff}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .fab,:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .dcard .tag{background:var(--acc);color:#fff}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .fab{box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 35%,transparent)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .tabs button[aria-pressed=true] svg{background:var(--acc)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .sumc{background:var(--card)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .sumc .bigh{background:none;color:var(--acc)}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .cc.td{box-shadow:inset 0 0 0 2px var(--acc)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) #tabChat h1{color:#fff}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .mseg button[aria-pressed=true],:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) #tabTeam .seg button[aria-pressed=true]{color:var(--band)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .teamlink{color:var(--band)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .dchip.on{background:var(--acc);color:#fff}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .fab,:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .dcard .tag{background:var(--acc);color:#fff}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .fab{box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 35%,transparent)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .tabs button[aria-pressed=true] svg{background:var(--acc)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .sumc{background:var(--card)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .sumc .bigh{background:none;color:var(--acc)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .cc.td{box-shadow:inset 0 0 0 2px var(--acc)}
 #mTitle{font-size:22px!important;line-height:1.2}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) .dcard.today{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) .dcard.today{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc)}
 #dNote .nf{margin-top:6px}#dNote .grp{margin:8px 0 6px}
 #dNote .in{height:44px;width:100%}
 .nt2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.nt2 label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
@@ -621,7 +631,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 .msel-on #board .cell{cursor:copy}.msel-on #board .picked{outline:3px solid var(--acc)!important;outline-offset:-3px;background:color-mix(in srgb,var(--acc) 14%,transparent)}
 #gMulti[aria-pressed=true]{background:var(--acc)!important;color:#fff!important}
 .mbar{z-index:30}
-:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade]) #hint{color:var(--mut)}
+:root:is([data-skin=vif],[data-skin=lagon],[data-skin=soleil],[data-skin=jade],[data-skin=pastel]) #hint{color:var(--mut)}
 #hint{background:var(--card)!important;color:var(--ink)!important;border-radius:14px;padding:10px 14px!important;box-shadow:var(--shadow);font-size:14px;line-height:1.4}#hint:empty{display:none}
 .swdocs{display:flex;flex-wrap:wrap;gap:6px}.swdocs .tb[aria-pressed=true]{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
 #dSw .opt.on{outline:3px solid var(--acc);outline-offset:1px}#dSw .opts{display:flex;flex-wrap:wrap;gap:6px}#dSw .opt{min-height:44px;padding:6px 12px}
@@ -926,7 +936,7 @@ if(REMOTE){const c=ls(KEY+'-cache');S=norm(c&&c.S);U=Object.assign({colors:{}},c
 else{S=ls(KEY);if(!S||!S.docs||S.ex)S=sample();S=norm(S);U=Object.assign({me:S.me||'d0',mode:'w',colors:{}},ls(KEY+'-prefs'));delete S.me}
 const tint=c=>`background:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?20:38}%,var(--card));color:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?'var(--tm)':'30%'},var(--ink))`;
 const okc=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
-const SKC={"lagon": {"b1": "#2563eb", "sspi": "#0d9488", "cs": "#7c3aed", "divld": "#db2777", "gm": "#e11d48", "gu": "#f97316", "rs": "#a5b4c4", "tnc": "#65a30d", "ind": "#64748b", "reu": "#0ea5e9", "off": "#cbd5e1", "ast": "#f59e0b", "ca": "#10b981", "for": "#8b5cf6", "rec": "#6ee7b7"}, "soleil": {"b1": "#6366f1", "sspi": "#14b8a6", "cs": "#8b5cf6", "divld": "#ec4899", "gm": "#e11d48", "gu": "#ea580c", "rs": "#fda4af", "tnc": "#84cc16", "ind": "#78716c", "reu": "#06b6d4", "off": "#e7e5e4", "ast": "#f59e0b", "ca": "#22c55e", "for": "#a78bfa", "rec": "#86efac"}, "jade": {"b1": "#1d4ed8", "sspi": "#0f766e", "cs": "#7c3aed", "divld": "#be185d", "gm": "#dc2626", "gu": "#ea580c", "rs": "#a8a29e", "tnc": "#4d7c0f", "ind": "#57534e", "reu": "#0891b2", "off": "#d6d3d1", "ast": "#d97706", "ca": "#16a34a", "for": "#9333ea", "rec": "#86efac"}};
+const SKC={"pastel": {"b1": "#5b84b8", "sspi": "#3f9a93", "cs": "#8c7bb5", "divld": "#b07294", "gm": "#a8505f", "gu": "#c58a45", "rs": "#bdb2a6", "tnc": "#7f9c5a", "ind": "#8b8178", "reu": "#4f9fbf", "off": "#ddd7cf", "ast": "#cfa24a", "ca": "#5ea47e", "for": "#7d70ad", "rec": "#a8cdb8"}, "lagon": {"b1": "#2563eb", "sspi": "#0d9488", "cs": "#7c3aed", "divld": "#db2777", "gm": "#e11d48", "gu": "#f97316", "rs": "#a5b4c4", "tnc": "#65a30d", "ind": "#64748b", "reu": "#0ea5e9", "off": "#cbd5e1", "ast": "#f59e0b", "ca": "#10b981", "for": "#8b5cf6", "rec": "#6ee7b7"}, "soleil": {"b1": "#6366f1", "sspi": "#14b8a6", "cs": "#8b5cf6", "divld": "#ec4899", "gm": "#e11d48", "gu": "#ea580c", "rs": "#fda4af", "tnc": "#84cc16", "ind": "#78716c", "reu": "#06b6d4", "off": "#e7e5e4", "ast": "#f59e0b", "ca": "#22c55e", "for": "#a78bfa", "rec": "#86efac"}, "jade": {"b1": "#1d4ed8", "sspi": "#0f766e", "cs": "#7c3aed", "divld": "#be185d", "gm": "#dc2626", "gu": "#ea580c", "rs": "#a8a29e", "tnc": "#4d7c0f", "ind": "#57534e", "reu": "#0891b2", "off": "#d6d3d1", "ast": "#d97706", "ca": "#16a34a", "for": "#9333ea", "rec": "#86efac"}};
 const col=p=>okc(U.colors&&U.colors[p.id])?U.colors[p.id]:okc(SKC[U.skin||'lagon']?.[p.id])?SKC[U.skin||'lagon'][p.id]:okc(p.color)?p.color:'#888888';
 const sync=(t,err)=>{$('sync').textContent=t;$('sync').classList.toggle('err',!!err)};
 function save(){
@@ -1847,7 +1857,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.23 (30 nov.)';
+const APPV='2027.24 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
