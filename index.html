@@ -1145,7 +1145,8 @@ function cellOpts(){
   const {k,d}=openC,cur_=get(k,d),btn=p=>{const taken=S.docs.filter(x=>x.id!==d&&ids(get(k,x.id)).includes(p.id)).length,need=needOf(p,k);
     return `<button class="opt" data-p="${esc(p.id)}" aria-pressed="${ids(cur_).includes(p.id)}" style="${ids(cur_).includes(p.id)?`background:${esc(col(p))};color:${fg(col(p))}`:tint(esc(col(p)))}"><span><b>${esc(p.code)}</b>${need?` <small>(${taken}/${need})</small>`:''}<small style="display:block;font-weight:400;font-size:12px;line-height:1.2">${esc(p.label)}</small></span></button>`};
   const mine=S.posts.filter(p=>!p.auto&&!offDay(p,k)),auto=S.posts.filter(p=>p.auto&&!offDay(p,k)),lock=ids(cur_).map(P).filter(p=>p&&p.auto);
-  $('dOpts').innerHTML=`<p class="grp">Mes saisies</p><div class="opts">${mine.map(btn).join('')}</div>`+((canAdmin||isSec&&DOC(d)?.tmp)&&auto.length?`<p class="grp">Bloc et consultation (administrateur)</p><div class="opts">${auto.map(btn).join('')}</div>`:lock.length?`<p class="grp">Posé par l'administrateur : ${lock.map(p=>esc(p.label)).join(', ')}</p>`:'');
+  const tmpL=!!DOC(d)?.tmp,showAuto=(canAdmin||isSec&&tmpL)&&auto.length,autoH=showAuto?`<p class="grp">${tmpL?'Bloc et consultation':'Bloc et consultation (administrateur)'}</p><div class="opts">${auto.map(btn).join('')}</div>`:'';
+  $('dOpts').innerHTML=(tmpL&&showAuto?autoH:'')+`<p class="grp">${tmpL?'Gardes, SSPI, DIVLD et absences':'Mes saisies'}</p><div class="opts">${mine.map(btn).join('')}</div>`+(showAuto?(tmpL?'':autoH):lock.length?`<p class="grp">Posé par l'administrateur : ${lock.map(p=>esc(p.label)).join(', ')}</p>`:'');
 }
 function openCell(k,d){
   openC={k,d};const dd=D(k);
@@ -1907,7 +1908,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.25 (30 nov.)';
+const APPV='2027.26 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
