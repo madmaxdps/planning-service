@@ -118,6 +118,13 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:700}
 .authing .tabs{display:none}
 .tabs button{position:relative}.tabs .dot{position:absolute;top:9px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--red,#e11d48);border:2px solid var(--bg)}
+.lock-on>*:not(#lock){visibility:hidden}
+#lock{position:fixed;inset:0;z-index:9999;background:var(--band,#0b77b8);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
+#lock[hidden]{display:none}#lock .lkb{display:grid;justify-items:center;gap:12px;max-width:320px;width:100%;text-align:center}#lock h2{margin:0;font-size:22px}#lock p{margin:0;opacity:.9}
+#lkDots{display:flex;gap:16px;margin:6px 0 10px}#lkDots i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}#lkDots i.f{background:#fff}#lkDots.shake{animation:lks .35s}
+@keyframes lks{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#lkPad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}#lkPad button{height:72px;border-radius:50%;border:0;background:rgb(255 255 255/.18);color:#fff;font-size:26px;font-weight:600;cursor:pointer}#lkPad button:active{background:rgb(255 255 255/.35)}
+#lkForgot{margin-top:10px;background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;cursor:pointer;opacity:.9}
 .dtag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:8px;border:2px solid var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));white-space:nowrap}.dtag.it{border-color:#d97706;color:#b45309;background:color-mix(in srgb,#f59e0b 14%,var(--card))}
 .dlb.chg{background:color-mix(in srgb,#f59e0b 16%,var(--card))}
 .dlb.fin{background:color-mix(in srgb,#10b981 16%,var(--card))}
@@ -805,6 +812,9 @@ table.g2{border-collapse:separate;border-spacing:0}
   <p class="grp">Notifications de rappel</p>
   <p class="note" id="pushInfo">…</p>
   <div class="acts"><button class="tb" id="pushOn">Activer sur cet appareil</button><button class="tb" id="pushTest">Tester</button></div>
+  <p class="grp">Verrouillage de cet appareil</p>
+  <p class="note" id="lkInfo">…</p>
+  <div class="acts"><button class="tb" id="lkOn">Activer le code</button><button class="tb" id="lkOff" hidden>Désactiver</button></div>
   <p class="note" id="appv"></p>
   <div class="acts"><button class="tb" id="chPw">Changer mon mot de passe</button><button class="tb" id="logout">Se déconnecter</button></div>
 </details>
@@ -820,6 +830,13 @@ table.g2{border-collapse:separate;border-spacing:0}
   <div class="acts"><button class="tb" id="dSwap" hidden>⇄ Échange</button><button class="tb" id="dReqGo" hidden>＋ Demande d'intérim</button></div><p class="note" id="dSwN" style="color:var(--red);margin:4px 0 0"></p>
   <div class="acts"><button class="tb" id="dClear">Tout retirer</button><span style="flex:1"></span><button class="tb" id="dClose" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700;min-width:120px">Terminé</button></div>
 </dialog>
+<div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="lkb">
+  <svg class="ico" viewBox="0 0 24 24" style="width:40px;height:40px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <h2 id="lkT">Planning verrouillé</h2><p id="lkM">Entrez votre code à 4 chiffres</p>
+  <div id="lkDots"><i></i><i></i><i></i><i></i></div>
+  <div id="lkPad"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button><button type="button" data-n="6">6</button><button type="button" data-n="7">7</button><button type="button" data-n="8">8</button><button type="button" data-n="9">9</button><button type="button" data-n="x" aria-label="Annuler">✕</button><button type="button" data-n="0">0</button><button type="button" data-n="b" aria-label="Effacer">⌫</button></div>
+  <button type="button" id="lkForgot">Code oublié ? Se reconnecter avec le mot de passe</button>
+</div></div>
 <dialog id="dChgM" class="sheet">
   <h2 id="cmT">Discussion</h2>
   <p class="note" id="cmW" style="margin:0 0 8px"></p>
@@ -1820,7 +1837,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);canEdit=true;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
+  await pull();startApp();lkStart();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -1989,9 +2006,42 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
   const {error}=await sb.auth.updateUser({password:a});if(error)return $('aMsg').textContent='Refusé : '+error.message;
   await sb.from('profiles').update({must_change_pw:false}).eq('id',prof.id);$('pw1').value=$('pw2').value='';afterLogin()};
 $('chPw').onclick=()=>showAuth('',true);
-$('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
+// --- Verrouillage de l'appareil : code à 4 chiffres après 1 h sans utilisation (réglage propre à chaque appareil) ---
+const LKK=KEY+'-lock',LKA=KEY+'-act',LKIDLE=3600e3;let lkMode=null,lkPin='',lkFirst='',lkFails=0,lkTimer=null;
+const lkCfg=()=>{try{return JSON.parse(localStorage.getItem(LKK)||'null')}catch(e){return null}};
+const lkAct=()=>+localStorage.getItem(LKA)||0;
+function lkTouch(){if(lkMode)return;const n=Date.now();if(n-lkAct()>15e3)try{localStorage.setItem(LKA,String(n))}catch(e){}}
+async function lkHash(salt,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lkClear(){try{localStorage.removeItem(LKK)}catch(e){}}
+function lkShow(mode,msg){lkMode=mode;lkPin='';lkPaint();$('lkT').textContent=mode==='unlock'?'Planning verrouillé':'Code de verrouillage';$('lkM').textContent=msg||'Entrez votre code à 4 chiffres';
+  $('lkForgot').hidden=mode!=='unlock';$('lkPad').querySelector('[data-n=x]').style.visibility=mode==='unlock'?'hidden':'visible';$('lock').hidden=false;document.body.classList.add('lock-on');for(const d of document.querySelectorAll('dialog[open]'))d.close()}
+function lkHide(){lkMode=null;$('lock').hidden=true;document.body.classList.remove('lock-on');try{localStorage.setItem(LKA,String(Date.now()))}catch(e){}}
+function lkPaint(){[...$('lkDots').children].forEach((d,i)=>d.classList.toggle('f',i<lkPin.length))}
+function lkBad(msg){lkPin='';lkPaint();$('lkM').textContent=msg;$('lkDots').classList.remove('shake');void $('lkDots').offsetWidth;$('lkDots').classList.add('shake')}
+function lkCheck(){const c=lkCfg();if(!c||lkMode)return;if(prof&&c.uid!==prof.id){lkClear();return}if(Date.now()-lkAct()>LKIDLE)lkShow('unlock')}
+function lkInfo(){const c=lkCfg();$('lkInfo').textContent=c?'Activé : après 1 h sans utilisation, l\'appli se verrouille et demande votre code à 4 chiffres. 5 erreurs ou « code oublié » = déconnexion complète.':'Désactivé. Recommandé sur un ordinateur partagé : après 1 h sans utilisation, l\'appli se verrouille et demande un code à 4 chiffres.';$('lkOn').textContent=c?'Changer le code':'Activer le code';$('lkOff').hidden=!c;delete $('lkOff').dataset.sure;$('lkOff').style.fontSize='';$('lkOff').textContent='Désactiver'}
+function lkStart(){lkInfo();lkCheck();if(!lkTimer){lkTimer=setInterval(lkCheck,30e3);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')lkCheck()})}}
+for(const ev of ['pointerdown','keydown','touchstart','wheel'])addEventListener(ev,lkTouch,{passive:true,capture:true});
+// verrouiller tout de suite à l'ouverture si l'appareil est resté inactif plus d'1 h (avant même le chargement des données)
+if(lkCfg()&&Date.now()-lkAct()>LKIDLE)lkShow('unlock');else lkTouch();
+async function lkDigit(n){if(!lkMode)return;
+  if(n==='x'){if(lkMode!=='unlock')lkHide();return}if(n==='b'){lkPin=lkPin.slice(0,-1);lkPaint();return}if(lkPin.length>=4)return;lkPin+=n;lkPaint();if(lkPin.length<4)return;
+  await new Promise(r=>setTimeout(r,120));const pin=lkPin;
+  if(lkMode==='set1'){lkFirst=pin;lkMode='set2';lkPin='';lkPaint();$('lkM').textContent='Confirmez le code';return}
+  if(lkMode==='set2'){if(pin!==lkFirst){lkMode='set1';return lkBad('Les deux codes diffèrent. Choisissez un code à 4 chiffres')}
+    const salt=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(LKK,JSON.stringify({salt,h:await lkHash(salt,pin),uid:prof?.id||''}));lkHide();lkInfo();sync('Code de verrouillage activé sur cet appareil');return}
+  const c=lkCfg();if(!c){lkHide();return}
+  if(await lkHash(c.salt,pin)===c.h){lkFails=0;lkHide();return}
+  if(++lkFails>=5){lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload();return}
+  lkBad(`Code incorrect (${5-lkFails} essai${5-lkFails>1?'s':''} restant${5-lkFails>1?'s':''})`)}
+$('lkPad').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)lkDigit(b.dataset.n)});
+addEventListener('keydown',e=>{if(!lkMode)return;if(/^\d$/.test(e.key))lkDigit(e.key);else if(e.key==='Backspace')lkDigit('b');else if(e.key==='Escape')lkDigit('x');e.preventDefault();e.stopPropagation()},true);
+$('lkForgot').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
+$('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffres')};
+$('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
+$('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.38 (30 nov.)';
+const APPV='2027.39 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
