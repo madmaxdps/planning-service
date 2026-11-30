@@ -185,7 +185,8 @@ h1{font-weight:800;letter-spacing:-.03em}h2{font-weight:700;letter-spacing:-.02e
 .alerts li{background:var(--card);box-shadow:var(--shadow);border-radius:14px}
 .st{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:4px 10px}
 details{background:var(--card);border:0;border-radius:18px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px}
-summary{list-style:none;display:flex;justify-content:space-between;align-items:center}summary::after{content:"›";font-size:22px;color:var(--mut);transition:transform .2s}details[open] summary::after{transform:rotate(90deg)}summary::-webkit-details-marker{display:none}
+details details.sub{background:color-mix(in srgb,var(--ink) 4%,var(--card));box-shadow:none;border:0!important;border-radius:14px!important;padding:8px 12px;margin:8px 0}details.sub>summary{font-size:15px;font-weight:600;min-height:36px}details.sub[open]>summary{margin-bottom:6px}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center}summary::after{content:"›";font-size:22px;color:var(--mut);transition:transform .2s}details[open]>summary::after{transform:rotate(90deg)}summary::-webkit-details-marker{display:none}
 .mehead{grid-template-columns:44px 1fr 44px}
 .mt h1{font-size:30px}
 .who{text-decoration:none;font-weight:600;background:var(--soft);border-radius:999px;padding:4px 12px;margin-top:6px;font-size:14px}
@@ -736,16 +737,27 @@ table.g2{border-collapse:separate;border-spacing:0}
 <div class="tab" id="tabSet" hidden>
 <h1 style="margin:6px 0 14px">Réglages</h1>
 <section style="margin-top:0">
-<details open>
+<details>
   <summary>Mes préférences</summary>
+  <details class="sub"><summary>Ma ligne et vue à l'ouverture</summary>
   <label class="chk">Ma ligne :<select id="meSel" class="in" style="height:44px;width:auto"></select></label>
-  <p class="grp">Présentation de la semaine</p><div class="wvs" id="wvs"><button data-wv="A"><b>Agenda</b><small>une ligne par jour</small></button><button data-wv="B"><b>Grille horaire</b><small>colonnes sur 24 h</small></button><button data-wv="C"><b>Mosaïque</b><small>une tuile par jour</small></button><button data-wv="D"><b>Frise 24 h</b><small>une barre par jour</small></button><button data-wv="E"><b>Cartes</b><small>détaillées</small></button></div>
-  <p class="grp">Apparence</p><div class="skins" id="skins"><button data-s="vif"><i style="background:linear-gradient(135deg,#4f46e5,#c026d3 60%,#f97316)"></i>Couleur</button><button data-s="lagon"><i style="background:linear-gradient(135deg,#0284c7,#14b8a6 60%,#f59e0b)"></i>Lagon</button><button data-s="soleil"><i style="background:linear-gradient(135deg,#f43f5e,#fb923c 60%,#6366f1)"></i>Soleil</button><button data-s="jade"><i style="background:linear-gradient(135deg,#065f46,#0d9488 60%,#facc15)"></i>Jade</button><button data-s="clinique"><i style="background:linear-gradient(135deg,#f2f3f7 50%,#1d6fa5 50%)"></i>Clinique</button><button data-s="nuit"><i style="background:linear-gradient(135deg,#0b1220 50%,#3dd6b0 50%)"></i>Nuit de garde</button><button data-s="pastel"><i style="background:linear-gradient(135deg,#fbf6ef 50%,#e8735a 50%)"></i>Pastel</button></div>
-  <div id="moreBox"><p class="grp">Heures en plus</p><label class="chk">Je souhaite faire en plus de mon temps minimum :<select id="moreSel" class="in" style="height:44px;width:auto"><option value="0">non, mon minimum suffit</option><option value="4">environ 4 h par semaine</option><option value="8">environ 8 h par semaine</option><option value="11">environ 11 h par semaine (1 journée)</option><option value="22">environ 22 h par semaine (2 journées)</option></select></label><p class="note" style="margin-top:0">Utilisé lors de la répartition du bloc et de la consultation, après le minimum de chacun et avant l'intérim.</p></div>
   <label class="chk">Vue à l'ouverture :<select id="defMode" class="in" style="height:44px;width:auto"><option value="w">Semaine</option><option value="m">Mois</option></select></label>
-  <p class="note">« Ma ligne » surligne votre planning et sert à l'export agenda. Couleurs des postes sur cet affichage uniquement :</p>
+  <p class="note">« Ma ligne » surligne votre planning et sert à l'export agenda.</p>
+  </details>
+  <details class="sub"><summary>Présentation de la semaine</summary>
+  <div class="wvs" id="wvs"><button data-wv="A"><b>Agenda</b><small>une ligne par jour</small></button><button data-wv="B"><b>Grille horaire</b><small>colonnes sur 24 h</small></button><button data-wv="C"><b>Mosaïque</b><small>une tuile par jour</small></button><button data-wv="D"><b>Frise 24 h</b><small>une barre par jour</small></button><button data-wv="E"><b>Cartes</b><small>détaillées</small></button></div>
+  </details>
+  <details class="sub"><summary>Apparence</summary>
+  <div class="skins" id="skins"><button data-s="vif"><i style="background:linear-gradient(135deg,#4f46e5,#c026d3 60%,#f97316)"></i>Couleur</button><button data-s="lagon"><i style="background:linear-gradient(135deg,#0284c7,#14b8a6 60%,#f59e0b)"></i>Lagon</button><button data-s="soleil"><i style="background:linear-gradient(135deg,#f43f5e,#fb923c 60%,#6366f1)"></i>Soleil</button><button data-s="jade"><i style="background:linear-gradient(135deg,#065f46,#0d9488 60%,#facc15)"></i>Jade</button><button data-s="clinique"><i style="background:linear-gradient(135deg,#f2f3f7 50%,#1d6fa5 50%)"></i>Clinique</button><button data-s="nuit"><i style="background:linear-gradient(135deg,#0b1220 50%,#3dd6b0 50%)"></i>Nuit de garde</button><button data-s="pastel"><i style="background:linear-gradient(135deg,#fbf6ef 50%,#e8735a 50%)"></i>Pastel</button></div>
+  </details>
+  <details class="sub" id="moreBox"><summary>Heures en plus</summary>
+  <label class="chk">Je souhaite faire en plus de mon temps minimum :<select id="moreSel" class="in" style="height:44px;width:auto"><option value="0">non, mon minimum suffit</option><option value="4">environ 4 h par semaine</option><option value="8">environ 8 h par semaine</option><option value="11">environ 11 h par semaine (1 journée)</option><option value="22">environ 22 h par semaine (2 journées)</option></select></label><p class="note" style="margin-top:0">Utilisé lors de la répartition du bloc et de la consultation, après le minimum de chacun et avant l'intérim.</p>
+  </details>
+  <details class="sub"><summary>Couleurs des postes</summary>
+  <p class="note">Couleurs des postes sur cet affichage uniquement :</p>
   <div class="prf" id="myCols"></div>
   <div class="acts"><button class="tb" id="resetCols">Couleurs d'origine</button></div>
+  </details>
 </details>
 <details class="adm">
   <summary>Équipe</summary>
@@ -765,9 +777,10 @@ table.g2{border-collapse:separate;border-spacing:0}
   <p class="note" id="roomsInfo"></p>
   <div id="rooms"></div>
   <div class="acts"><input class="in" id="newRoom" placeholder="Nom de la salle" maxlength="40" style="flex:1 1 180px;height:44px"><button class="tb" id="addRoom">Ajouter</button></div>
-  <p class="grp">Fermetures institutionnelles</p>
+  <details class="sub"><summary>Fermetures institutionnelles</summary>
   <div class="clf"><select class="in" id="clR" aria-label="Salle fermée"></select><label>Du <input class="in" type="date" id="clF"></label><label>au <input class="in" type="date" id="clT"></label><input class="in" id="clW" placeholder="Motif (facultatif)" maxlength="40"><button class="tb" id="addCl">Ajouter la fermeture</button></div>
   <div id="cls"></div>
+  </details>
   <p class="note">Cochez les salles ouvertes : elles s'affichent sur les jours de bloc. La répartition place chaque jour le nombre d'anesthésistes indiqué, quel que soit le nombre de salles ouvertes.</p>
 </details>
 <details class="adm">
@@ -809,12 +822,14 @@ table.g2{border-collapse:separate;border-spacing:0}
 <details class="remote">
   <summary>Mon compte</summary>
   <p id="acct"></p>
-  <p class="grp">Notifications de rappel</p>
+  <details class="sub"><summary>Notifications de cet appareil</summary>
   <p class="note" id="pushInfo">…</p>
   <div class="acts"><button class="tb" id="pushOn">Activer sur cet appareil</button><button class="tb" id="pushTest">Tester</button></div>
-  <p class="grp">Verrouillage de cet appareil</p>
+  </details>
+  <details class="sub"><summary>Verrouillage de cet appareil</summary>
   <p class="note" id="lkInfo">…</p>
   <div class="acts"><button class="tb" id="lkOn">Activer le code</button><button class="tb" id="lkOff" hidden>Désactiver</button></div>
+  </details>
   <p class="note" id="appv"></p>
   <div class="acts"><button class="tb" id="chPw">Changer mon mot de passe</button><button class="tb" id="logout">Se déconnecter</button></div>
 </details>
@@ -2049,7 +2064,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.41 (30 nov.)';
+const APPV='2027.42 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
