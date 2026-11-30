@@ -1,5 +1,5 @@
 // Cache hors ligne : l'appli s'ouvre sans réseau. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'planning-service-v37';
+const VERSION = 'planning-service-v38';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './supabase.js'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -24,7 +24,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Planning de service', {
-    body: d.body || 'Pensez à compléter votre planning.', icon: './icon-192.png', badge: './icon-192.png', tag: /echange/.test(d.url || '') ? 'echange' : /#chat/.test(d.url || '') ? 'chat' : 'rappel-planning', renotify: true, data: { url: d.url || './' }
+    body: d.body || 'Pensez à compléter votre planning.', icon: './icon-192.png', badge: './icon-192.png', tag: /echange/.test(d.url || '') ? 'echange' : /définitif/.test(d.title || '') ? 'final' : /#chat/.test(d.url || '') ? 'chat' : 'rappel-planning', renotify: true, data: { url: d.url || './' }
   }));
 });
 self.addEventListener('notificationclick', e => {

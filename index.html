@@ -118,6 +118,9 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:700}
 .authing .tabs{display:none}
 .tabs button{position:relative}.tabs .dot{position:absolute;top:9px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--red,#e11d48);border:2px solid var(--bg)}
+.dlb.fin{background:color-mix(in srgb,#10b981 16%,var(--card))}
+.ctoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:min(460px,calc(100% - 24px));display:flex;gap:10px;align-items:center;background:var(--blue);color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer}
+.ctoast b{display:block}.ctoast span{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis}.ctoast button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:10px;height:34px;padding:0 10px;font-weight:700;cursor:pointer}
 .chat{display:flex;flex-direction:column;gap:8px;padding:4px 0 10px}
 .msg{max-width:85%;align-self:flex-start;background:var(--card);border-radius:18px 18px 18px 6px;padding:8px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .msg.me{align-self:flex-end;background:var(--blue);color:#fff;border-radius:18px 18px 6px 18px}
@@ -699,6 +702,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 </section>
 
 </div>
+<div class="ctoast" id="chatToast" hidden role="status"><span style="font-size:22px;flex:0 0 auto">💬</span><span><b>Nouveau message dans le chat</b><span id="chatToastT"></span></span><button type="button" id="chatToastX" aria-label="Fermer">✕</button></div>
 <div class="tab" id="tabChat" hidden>
 <h1 style="margin:6px 0 14px">Chat de l'équipe</h1>
 <section style="margin-top:8px;background:var(--soft);padding:12px;border-radius:20px"><p class="note" style="margin:0 0 6px">Changements de planning et disponibilités. Lu par toute l'équipe et le secrétariat. Aucune donnée patient.</p>
@@ -912,10 +916,10 @@ const norm=x=>{x=x&&typeof x==='object'?x:{};if(!Array.isArray(x.docs))x.docs=[]
   if(!x.v5){if(!x.posts.some(p=>p.id==='reu'))x.posts.push({id:'reu',code:'RÉU',label:'Réunion',color:'#5b6f78',cat:'travail',h:0,nw:0,ne:0,auto:false});x.v5=true}
   if(!x.v4){for(const p of x.posts)if(p.id==='rs'&&p.code==='RS')p.code='RQ';x.v4=true}
   if(!x.v3){for(const p of x.posts)if(p.id==='sspi'){p.auto=false;p.nw=0}x.v3=true}
-  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!x.req||typeof x.req!=='object')x.req={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
+  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!x.req||typeof x.req!=='object')x.req={};if(!x.final||typeof x.final!=='object')x.final={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:00–19:00',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
 const ls=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){mem=false;return null}};
 let isSec=false,S,U,mem=true,canEdit=true,canAdmin=true,sb=null,prof=null,lastAt=null,pushT=null,prefT=null,base={},baseCfg='';
-const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,req:x.req,start:x.start,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
+const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,final:x.final,req:x.req,start:x.start,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
 if(REMOTE){const c=ls(KEY+'-cache');S=norm(c&&c.S);U=Object.assign({colors:{}},c&&c.U)}
 else{S=ls(KEY);if(!S||!S.docs||S.ex)S=sample();S=norm(S);U=Object.assign({me:S.me||'d0',mode:'w',colors:{}},ls(KEY+'-prefs'));delete S.me}
 const tint=c=>`background:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?20:38}%,var(--card));color:color-mix(in srgb,${c} ${fg(c)==='#ffffff'?'var(--tm)':'30%'},var(--ink))`;
@@ -1453,7 +1457,7 @@ function renderMe(){
   if(!me&&REMOTE&&!canAdmin&&!isSec){$('mPick').innerHTML='<h2>Compte pas encore relié</h2><p class="note">Votre compte n\'est pas encore relié à une ligne du planning. Demandez à l\'administrateur de le faire dans Réglages, Comptes.</p>';return}
   if(!me){$('mWho').textContent='';$('mPickL').innerHTML=S.docs.map(d=>`<button class="opt" data-me="${esc(d.id)}" style="background:var(--soft)">${esc(d.name)}</button>`).join('')||'<p class="note">Aucun médecin : ajoutez l\'équipe dans Réglages.</p>';return}
   $('mWho').textContent=me.name+(canAdmin||isSec||!REMOTE?' · changer':'');$('mPer').hidden=!mayEdit(me.id);$('mWho').disabled=REMOTE&&!canAdmin&&!isSec;
-  $('agenda').innerHTML=(me.id===U.me?dlBanner():'')+(mv==='m'?monthView(me.id):weekView(me.id));mselPaint();
+  $('agenda').innerHTML=finBanner()+(me.id===U.me?dlBanner():'')+(mv==='m'?monthView(me.id):weekView(me.id));mselPaint();
   let mons;if(mv==='m'){const [y,m]=meM.split('-').map(Number),n=new Date(y,m,0).getDate();mons=[...new Set(Array.from({length:n},(_,i)=>monOf(meM+'-'+pad(i+1))))]}else mons=[meW];
   const warn=[];
   for(const mon of mons.filter(m=>addD(m,6)>=TK)){const c=capa(mon,me.id);if(c.ind&&c.max<c.target)warn.push(`Semaine du ${D(mon).getDate()} ${MO[D(mon).getMonth()]} : avec ${c.ind} jour(s) d'indisponibilité, vous ne pourrez atteindre que ${c.max} h sur ${c.target} h.`)}
@@ -1473,17 +1477,22 @@ $('mTeam').onclick=()=>showTab('Team');
 // ===== Circuit du planning : 1) répartir 2) compléter 3) transmettre au secrétariat =====
 const wfYm=()=>{const r=range(),y=r[Math.floor(r.length/2)].slice(0,7);return S.start&&y<S.start.slice(0,7)?S.start.slice(0,7):y};
 function missOf(ym){const [y,m]=ym.split('-').map(Number),N=new Date(y,m,0).getDate();let n=0;for(let i=1;i<=N;i++){const k=ym+'-'+pad(i);if(!live(k))continue;for(const c of coverage(k))if(c.need>c.who.length)n+=c.need-c.who.length}return n}
-function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent||{})[ym],lab=ymLab(ym);
+function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent||{})[ym],fin=(S.final||{})[ym],lab=ymLab(ym);
   if(canAdmin){const auto=S.posts.filter(p=>p.auto).map(p=>p.id),done=Object.keys(S.plan).some(k=>k.startsWith(ym)&&Object.entries(S.plan[k]).some(([d,v])=>!DOC(d)?.tmp&&ids(v).some(x=>auto.includes(x)))),n=missOf(ym);
     el.innerHTML=`<div class="wfc"><b>Préparer le planning de ${esc(lab)}</b><ol>
       <li class="${done?'ok':''}"><span>1</span>Répartir le bloc et la consultation : chaque titulaire reçoit son temps minimum.</li>
       <li class="${done?'ok':''}"><span>2</span>Compléter à la main si vous voulez du temps additionnel (toucher une case de votre ligne, ou « Sélection »).</li>
-      <li class="${sent?'ok':''}"><span>3</span>Transmettre au secrétariat, qui place les intérimaires sur les ${n} poste${n>1?'s':''} restant${n>1?'s':''}.${sent?` <em>Transmis le ${esc(D(sent.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li></ol>
-      <div class="acts"><button class="tb" id="wfSend">${sent?'Transmettre à nouveau':'Transmettre au secrétariat'}</button></div></div>`;return}
+      <li class="${sent?'ok':''}"><span>3</span>Transmettre au secrétariat, qui place les intérimaires sur les ${n} poste${n>1?'s':''} restant${n>1?'s':''}.${sent?` <em>Transmis le ${esc(D(sent.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li>
+      <li class="${fin?'ok':''}"><span>4</span>Une fois l'intérim placé, publier le planning définitif : toute l'équipe et le secrétariat sont alertés.${fin?` <em>Publié le ${esc(D(fin.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li></ol>
+      <div class="acts"><button class="tb" id="wfSend">${sent?'Transmettre à nouveau':'Transmettre au secrétariat'}</button>${sent?`<button class="tb pri" id="wfFinal">${fin?'Republier (modifications)':'Publier le planning définitif'}</button>`:''}</div></div>`;return}
   if(isSec){const L=Object.entries(S.sent||{}).filter(([y])=>y>=TK.slice(0,7)).sort();
-    el.innerHTML=L.length?L.map(([y,at])=>{const n=missOf(y);return `<div class="wfc sec"><b>Planning de ${esc(ymLab(y))} transmis le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</b><p>${n?`${n} poste${n>1?'s':''} à pourvoir par intérim (pastilles rouges sous les dates et liste des alertes).`:'Tous les postes sont pourvus.'}</p>${y!==ym?`<div class="acts"><button class="tb" data-wfgo="${esc(y)}">Afficher ${esc(ymLab(y))}</button></div>`:''}</div>`}).join(''):(`<div class="wfc sec"><p>Le planning de ${esc(lab)} est en préparation par l'administrateur. Une notification vous préviendra dès qu'il vous sera transmis.</p></div>`);return}
+    el.innerHTML=L.length?L.map(([y,at])=>{const n=missOf(y);return `<div class="wfc sec"><b>Planning de ${esc(ymLab(y))} transmis le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</b><p>${n?`${n} poste${n>1?'s':''} à pourvoir par intérim (pastilles rouges sous les dates et liste des alertes).`:'Tous les postes sont pourvus.'}${(S.final||{})[y]?` <b>Planning définitif publié.</b>`:''}</p>${y!==ym?`<div class="acts"><button class="tb" data-wfgo="${esc(y)}">Afficher ${esc(ymLab(y))}</button></div>`:''}</div>`}).join(''):(`<div class="wfc sec"><p>Le planning de ${esc(lab)} est en préparation par l'administrateur. Une notification vous préviendra dès qu'il vous sera transmis.</p></div>`);return}
   el.innerHTML=''}
 $('wf').addEventListener('click',async e=>{const g=e.target.closest('[data-wfgo]');if(g){mode='m';cur=g.dataset.wfgo+'-15';render();return}
+  const fb=e.target.closest('#wfFinal');if(fb){if(!twoTap(fb,'Confirmer la publication'))return;const ym=wfYm(),n=missOf(ym);
+    S.final=Object.assign({},S.final,{[ym]:new Date().toISOString()});save();render();let msg='Planning définitif de '+ymLab(ym)+' publié'+(n?` (attention : ${n} poste${n>1?'s':''} encore à pourvoir)`:'');
+    if(REMOTE){try{const j=await fnCall('final',true,{ym});msg+=j.sent?` · alerte envoyée à ${j.sent} appareil${j.sent>1?'s':''}`:' · personne n\'a encore activé les notifications'}catch(err){msg+=' (notification impossible : '+err.message+')'}}
+    sync(msg);return}
   const b=e.target.closest('#wfSend');if(!b||!twoTap(b,'Confirmer l\'envoi'))return;const ym=wfYm(),n=missOf(ym);
   S.sent=Object.assign({},S.sent,{[ym]:new Date().toISOString()});save();render();
   let msg='Planning de '+ymLab(ym)+' transmis au secrétariat';
@@ -1534,10 +1543,13 @@ const dlOpen=()=>Object.entries(S.dl||{}).filter(([ym,due])=>addD(due,30)>=TK).s
 const entered=(ym,d)=>Object.keys(S.plan).filter(k=>k.startsWith(ym)&&ids(get(k,d)).some(x=>P(x)&&!P(x).auto)).length;
 const doneOf=(ym,d)=>{if(d===U.me)return !!(U.done||{})[ym];const a=ACC.find(x=>x.doc_id===d);return !!(a&&a.prefs&&a.prefs.done&&a.prefs.done[ym])};
 function dlTodo(){if(!U.me||isSec||!DOC(U.me)||DOC(U.me).tmp)return [];return dlOpen().filter(([ym])=>!(U.done||{})[ym])}
+const FK=KEY+'-final-';
+function finBanner(){return Object.entries(S.final||{}).filter(([y,at])=>y>=TK.slice(0,7)&&localStorage.getItem(FK+y)!==at).sort().map(([y,at])=>`<div class="dlb fin"><div><b>✅ Planning définitif de ${esc(ymLab(y))} disponible</b><small>Publié le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))} par l'administrateur.</small></div><div class="acts"><button class="tb pri" data-fingo="${esc(y)}">Voir</button><button class="tb" data-finok="${esc(y)}">OK</button></div></div>`).join('')}
 function dlBanner(){const L=dlTodo();try{if(navigator.setAppBadge){L.length?navigator.setAppBadge(L.length):navigator.clearAppBadge()}}catch(e){}
   return L.map(([ym,due])=>{const late=due<TK,soon=!late&&addD(TK,7)>=due,n=entered(ym,U.me);
     return `<div class="dlb${late?' late':soon?' soon':''}"><div><b>Saisie de ${esc(ymLab(ym))}</b><small>${late?'Date limite dépassée ('+fD(due)+')':'À faire avant le '+fD(due)}${' · '+n+' jour'+(n>1?'s':'')+' saisi'+(n>1?'s':'')}. Gardes, SSPI, DIVLD, indisponibilités, congés.</small></div><div class="acts"><button class="tb" data-dlgo="${esc(ym)}">Saisir</button><button class="tb pri" data-dlok="${esc(ym)}">J'ai terminé</button>${PUSH==='off'||PUSH==='install'?'<button class="tb" data-pushon="1">🔔 Recevoir les rappels</button>':''}</div></div>`}).join('')}
-$('agenda').addEventListener('click',e=>{const g=e.target.closest('[data-dlgo]'),o=e.target.closest('[data-dlok]');if(!g&&!o)return;e.stopImmediatePropagation();
+$('agenda').addEventListener('click',e=>{const fg=e.target.closest('[data-fingo]'),fo=e.target.closest('[data-finok]');if(fg||fo){e.stopImmediatePropagation();const y=(fg||fo).dataset[fg?'fingo':'finok'];localStorage.setItem(FK+y,(S.final||{})[y]||'');if(fg){U.mv='m';meM=y;meSel=y+'-01';savePrefs()}renderMe();window.scrollTo(0,0);return}
+  const g=e.target.closest('[data-dlgo]'),o=e.target.closest('[data-dlok]');if(!g&&!o)return;e.stopImmediatePropagation();
   if(g){U.mv='m';meM=g.dataset.dlgo;meSel=meM+'-01';savePrefs();renderMe();window.scrollTo(0,0);return}
   U.done=Object.assign({},U.done,{[o.dataset.dlok]:new Date().toISOString()});savePrefs();renderMe();sync('Merci ! Saisie de '+ymLab(o.dataset.dlok)+' signalée comme terminée')},true);
 async function loadAccList(){if(!REMOTE||!sb||!canAdmin)return;const {data,error}=await sb.from('profiles').select('id,email,display_name,role,active,doc_id,prefs');if(!error){ACC=data||[];renderDl()}}
@@ -1714,7 +1726,7 @@ async function pushRemote(){
   for(const [k,ds] of Object.entries(dels)){const {error}=await sb.from('assignments').delete().eq('day',k).in('doc_id',ds);if(error)err=error}
   if(!err){base=clone(S.plan);baseN=clone(S.notes||{})}
   if(!err&&canAdmin&&cfgOf(S)!==baseCfg){
-    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,sent:S.sent,req:S.req,start:S.start,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
+    const at=new Date().toISOString(),data={docs:S.docs,posts:S.posts,rooms:S.rooms,closures:S.closures,zone:S.zone,dl:S.dl,sent:S.sent,final:S.final,req:S.req,start:S.start,minH:S.minH,dayH:S.dayH,autoRS:S.autoRS};
     const r=await sb.from('service_state').update({data,updated_at:at,updated_by:prof.id}).eq('id',1).eq('updated_at',lastAt).select('updated_at');
     if(r.error)err=r.error;else if(!r.data.length){await pull();return sync('Les réglages avaient été modifiés sur un autre appareil : version la plus récente rechargée.',true)}
     else{lastAt=r.data[0].updated_at;baseCfg=cfgOf(S)}
@@ -1776,7 +1788,11 @@ $('chatE').addEventListener('click',e=>{const b=e.target.closest('[data-emo]');i
 $('chatT').addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'});
 $('chatT').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('chatF').requestSubmit()}});
 const chatSeen=()=>+(localStorage.getItem(CHK)||0);
-function chatDot(){const last=chat.length?chat[chat.length-1]:null;$('chatDot').hidden=!(last&&tab!=='Chat'&&last.id>chatSeen()&&last.by_user!==prof?.id)}
+const unread=()=>tab==='Chat'?[]:chat.filter(m=>m.id>chatSeen()&&m.by_user!==prof?.id);
+const T0=document.title;let toastT=null;
+function chatDot(){const n=unread().length;$('chatDot').hidden=!n;document.title=n?`(${n}) ${T0}`:T0;if(!n)$('chatToast').hidden=true}
+function chatToast(txt){$('chatToastT').textContent=txt;$('chatToast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('chatToast').hidden=true},15000)}
+$('chatToast').addEventListener('click',e=>{$('chatToast').hidden=true;if(e.target.closest('#chatToastX'))return;showTab('Chat')});
 function renderChat(){const el=$('chatL');if(!el)return;
   if(chatErr){el.innerHTML=`<p class="note">${esc(chatErr)}</p>`;$('chatF').hidden=true;return}$('chatF').hidden=false;
   let day='';el.innerHTML=chat.length?chat.map(m=>{const t=new Date(m.at),dk=t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),me=m.by_user===prof?.id;
@@ -1785,7 +1801,8 @@ function renderChat(){const el=$('chatL');if(!el)return;
   if(tab==='Chat'){if(chat.length)localStorage.setItem(CHK,String(chat[chat.length-1].id));setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)}chatDot()}
 async function loadChat(){if(!sb)return;const {data,error}=await sb.from('chat').select('*').order('at',{ascending:false}).limit(150);
   if(error){chatErr=/chat|relation|schema/i.test(error.message||'')?'Le chat n\'est pas encore activé : l\'administrateur doit exécuter la mise à jour SQL du chat.':'Chat indisponible : '+error.message;renderChat();return}
-  chatErr='';chat=(data||[]).reverse();renderChat()}
+  chatErr='';const prev=chat.length?chat[chat.length-1].id:0;chat=(data||[]).reverse();renderChat();
+  const u=unread().filter(m=>m.id>prev);if(u.length){const m=u[u.length-1];chatToast(u.length>1?`${u.length} messages non lus · dernier de ${m.by_name||'?'}`:`${m.by_name||'?'} : ${m.body}`)}}
 $('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.trim();if(!txt||!sb)return;$('chatS').disabled=true;
   try{const {data,error}=await sb.from('chat').insert({body:txt.slice(0,1000)}).select().single();if(error)throw error;
     t.value='';t.style.height='';if(!chat.some(m=>m.id===data.id))chat.push(data);renderChat();
@@ -1794,7 +1811,7 @@ $('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.
 $('chatL').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b||!twoTap(b,'Sûr ?'))return;const id=+b.dataset.cdel;
   const {error}=await sb.from('chat').delete().eq('id',id);if(error)return sync('Suppression impossible : '+error.message,true);chat=chat.filter(m=>m.id!==id);renderChat()});
 function chatLive(){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb&&prof)loadChat()});sb.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'chat'},pl=>{const m=pl.new;if(!m||chat.some(x=>x.id===m.id))return;chat.push(m);renderChat();
-    if(m.by_user!==prof?.id&&tab!=='Chat')sync('Nouveau message dans le chat : '+(m.by_name||'')+(m.body?' · '+String(m.body).slice(0,60):''))})
+    if(m.by_user!==prof?.id&&tab!=='Chat')chatToast((m.by_name||'?')+' : '+String(m.body||''))})
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'chat'},pl=>{const id=pl.old?.id;if(id){chat=chat.filter(m=>m.id!==id);renderChat()}}).subscribe()}
 async function boot(){
   if(!REMOTE)return startApp();
@@ -1817,7 +1834,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.19 (30 nov.)';
+const APPV='2027.20 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
