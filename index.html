@@ -994,6 +994,7 @@ function warnsFor(k,d){
   const w=[];if(!get(k,d))return w;
   if(BLOC()&&ids(get(k,d)).includes(BLOC().id)&&blocClosed(k))w.push('bloc fermé ce jour (fermeture institutionnelle)');
   if(has(addD(k,-1),d,'garde')&&(has(k,d,'travail')||has(k,d,'garde')))w.push('poste le lendemain d\'une garde');
+  if(!isWE(k)&&has(k,d,'garde')&&!has(k,d,'travail')&&!has(k,d,'absence')&&!DOC(d)?.tmp)w.push('garde de nuit sans activité de journée : ajouter un bloc ou une consultation');
   if(ids(get(k,d)).some(x=>P(x)&&/^off$/i.test(P(x).code))){const wh=weekH(monOf(k),d);if(wh.h<wh.target)w.push(`plage OFF posée alors que la semaine n'atteint que ${wh.h} h sur ${wh.target} h`)}
   return w;
 }
@@ -1069,7 +1070,7 @@ function setNote(k,d,id,n){S.notes=S.notes||{};const o=((S.notes[k]=S.notes[k]||
 const offDay=(p,k)=>!!p&&p.cat==='travail'&&isWE(k);
 function setCell(k,d,pid){
   if(pid&&offDay(P(pid),k)&&!ids(get(k,d)).includes(pid)){sync('Week-ends et jours fériés : seules les gardes sont travaillées',true);return}
-  S.ex=false;try{return setCell0(k,d,pid)}finally{pruneNotes(k,d)}}
+  S.ex=false;try{return setCell0(k,d,pid)}finally{pruneNotes(k,d);if(pid&&P(pid)?.cat==='garde'&&!isWE(k)&&!has(k,d,'travail')&&!DOC(d)?.tmp)sync('Garde de semaine : ajoutez aussi un bloc ou une consultation ce jour-là')}}
 function setCell0(k,d,pid){
   if(!pid){if(S.plan[k]){delete S.plan[k][d];if(!Object.keys(S.plan[k]).length)delete S.plan[k]}return}
   const v=combine(get(k,d),pid);
@@ -1200,7 +1201,17 @@ $('autoFill').onclick=()=>{
     const tw=[0,1,2,3,4].filter(i=>!isWE(addD(wk,i))).length||1;return w.target*Math.min(1,fin/tw)-hIn};
   const freeLeft=(wk,d,from)=>{let n=0;for(let i=0;i<5;i++){const k=addD(wk,i);if(k>=from&&inR.has(k)&&!isWE(k)&&isFree(k,d))n++}return n};
   const put=(k,d,pid)=>{(S.plan[k]=S.plan[k]||{})[d]=combine(get(k,d),pid);cnt[d][pid]=(cnt[d][pid]||0)+1;tot[d]++};
-  let filled=0,miss=0,extra=0,plus=0;
+  const pick=k=>{const b=slots.find(p=>p.id==='b1')||slots[0];if(needOf(b,k)||!(typeof BLOC==='function'&&BLOC()&&b.id===BLOC().id&&blocClosed(k)))return b;return slots.find(p=>p.id!==b.id&&dayOk(p,k))||null};
+  let filled=0,miss=0,extra=0,plus=0,gday=0;
+  // 0) garde de semaine (de nuit) : le médecin est aussi présent en journée, au bloc ou en consultation
+  const BC=slots.filter(p=>p.id==='b1'||p.id==='cs'||/^(bloc|cs)$/i.test(p.code));
+  for(const k of days)for(const d of docs){
+    const ps=PS(k,d.id);if(!ps.some(p=>p.cat==='garde')||ps.some(p=>p.cat==='travail'||p.cat==='absence'))continue;
+    if(PS(addD(k,-1),d.id).some(p=>p.cat==='garde'))continue;
+    const open=BC.filter(p=>needOf(p,k)>S.docs.filter(o=>ids(get(k,o.id)).includes(p.id)).length).sort(()=>Math.random()-.5);
+    const p=open[0]||BC.find(x=>x.id==='b1'&&pick(k)===x)||BC.find(x=>dayOk(x,k)&&needOf(x,k))||pick(k);
+    if(p){put(k,d.id,p.id);gday++}
+  }
   // 1) postes à pourvoir : d'abord ceux qui n'ont pas encore leur temps de la semaine, puis équilibre des jours au prorata
   for(const k of days){
     const need=[];for(const p of slots){const n=needOf(p,k);if(!n)continue;const have=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id)).length;for(let i=have;i<n;i++)need.push(p)}
@@ -1217,7 +1228,6 @@ $('autoFill').onclick=()=>{
     }
   }
   // 2) temps hebdomadaire : ceux encore sous le minimum reçoivent des jours en plus (jamais moins, plus possible)
-  const pick=k=>{const b=slots.find(p=>p.id==='b1')||slots[0];if(needOf(b,k)||!(typeof BLOC==='function'&&BLOC()&&b.id===BLOC().id&&blocClosed(k)))return b;return slots.find(p=>p.id!==b.id&&dayOk(p,k))||null};
   const present=k=>S.docs.filter(d=>worked(k,d.id)).length;
   const weeks=[...new Set(days.map(monOf))];let short=new Set();
   for(const wk of weeks){
@@ -1241,7 +1251,7 @@ $('autoFill').onclick=()=>{
   }
   S.ex=false;save();render();
   $('undoFill').hidden=!(filled||extra);
-  const L=[];if(filled)L.push(`${filled} poste(s) confié(s) aux titulaires${plus?` (dont ${plus} en heures en plus souhaitées)`:''}`);if(extra)L.push(`${extra} journée(s) ajoutée(s) pour atteindre le temps hebdomadaire de chacun`);
+  const L=[];if(gday)L.push(`${gday} journée(s) de bloc ou de consultation posée(s) le jour d'une garde de semaine`);if(filled)L.push(`${filled} poste(s) confié(s) aux titulaires${plus?` (dont ${plus} en heures en plus souhaitées)`:''}`);if(extra)L.push(`${extra} journée(s) ajoutée(s) pour atteindre le temps hebdomadaire de chacun`);
   $('fillMsg').textContent=(L.length?L.join(', ')+', en équilibrant les jours de présence selon la quotité.':'Tout est déjà pourvu et chacun a son temps sur la période.')+(miss?` ${miss} poste(s) laissé(s) à pourvoir par intérim (pastilles rouges et alertes) : le secrétariat y place les intérimaires.`:'')+(short.size?` ${short.size} semaine(s) restent sous le minimum faute de jour libre.`:'')+' Vous pouvez ensuite compléter ou corriger à la main. Gardes, SSPI, DIVLD, TNC, repos et congés déjà saisis n\'ont pas été touchés.';
 };
 $('perBtn').onclick=()=>{
@@ -1746,7 +1756,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.14 (28 nov.)';
+const APPV='2027.15 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
