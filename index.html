@@ -130,6 +130,7 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 .msg .del{border:0;background:none;color:inherit;opacity:.75;font-size:12px;cursor:pointer;padding:0 0 0 6px;margin-left:auto;text-decoration:underline}
 .chatf{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 0 10px;display:grid;gap:6px;z-index:2}
 .emo{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.emo button{flex:0 0 auto;font-size:22px;line-height:1;border:0;background:var(--soft);border-radius:12px;width:42px;height:40px;cursor:pointer}
+.cell.pend{outline:2px dashed #d97706;outline-offset:-2px;position:relative}.cell.pend .cp{opacity:.6}.cell.pend .pdg{position:absolute;top:-2px;right:-2px;font-size:10px;line-height:1}
 .msg .att{display:block;margin-top:6px}.msg .att img{max-width:min(240px,100%);max-height:240px;border-radius:12px;display:block;cursor:zoom-in}.msg .att a{color:inherit;font-weight:600}
 .chatf .row2{display:flex;gap:8px;align-items:flex-end}.chatf textarea{flex:1;min-height:44px;max-height:140px;resize:none;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font:inherit;background:var(--card);color:var(--ink)}
 .mehead{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:4px 0 12px}
@@ -1070,9 +1071,11 @@ function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}ca
   for(const doc of S.docs){
     h+=`<tr class="${doc.id===U.me?'me':''}"><td class="nm"><div class="nmw"><span class="av" style="background:${av(doc.name)}">${esc(ini(doc.name))}</span><span class="nt"><span class="nn">${esc(doc.name)}${doc.tmp?' <small class="itag">intérim</small>':''}</span>${mode==='w'?(()=>{const w=weekH(days[0],doc.id);return `<span class="hp ${w.any?(w.h<w.target?'lo':'ok'):''}">${w.any?w.h+' h':'—'}</span>`})():''}</span></div></td>`;
     for(const k of days){
-      const all=PS(k,doc.id),ps=all.filter(x=>x.cat!=='autre'),xs=all.filter(x=>x.cat==='autre'),w=warnsFor(k,doc.id);
-      const body=ps.length?ps.map(x=>`<span class="cp" style="${tint(esc(col(x)))}">${esc(x.code)}</span>`).join(''):'<span class="dot"></span>';
-      h+=`<td class="${isWE(k)?'we':''} ${k===TK?'today':''}"><button class="cell c2${ps.length===2?' duo':''}${w.length?' warn':''}" data-k="${k}" data-d="${esc(doc.id)}" aria-label="${esc(doc.name)}, ${D(k).getDate()} ${MO[D(k).getMonth()]}${all.length?', '+esc(all.map(x=>x.label).join(' + ')):', libre'}">${body}${xs.length?`<i class="xd" style="background:${esc(col(xs[0]))}"></i>`:''}</button></td>`;
+      const all=PS(k,doc.id),pd=typeof CHG!=='undefined'?CHG.find(r=>r.status==='proposed'&&r.day===k&&r.doc_id===doc.id):null,w=warnsFor(k,doc.id);
+      // proposition en attente : affichée en pointillés (ne compte ni dans les heures, ni dans les alertes, ni dans le tirage)
+      const sh=pd?ids(pd.new_post).map(P).filter(Boolean):all,ps=sh.filter(x=>x.cat!=='autre'),xs=sh.filter(x=>x.cat==='autre');
+      const body=(ps.length?ps.map(x=>`<span class="cp" style="${tint(esc(col(x)))}">${esc(x.code)}</span>`).join(''):pd?'<span class="cp">—</span>':'<span class="dot"></span>')+(pd?'<span class="pdg" aria-hidden="true">⏳</span>':'');
+      h+=`<td class="${isWE(k)?'we':''} ${k===TK?'today':''}"><button class="cell c2${ps.length===2?' duo':''}${w.length?' warn':''}${pd?' pend':''}" data-k="${k}" data-d="${esc(doc.id)}" ${pd?`title="En attente de validation · actuellement : ${esc(lblv(pd.old_post))}"`:''} aria-label="${esc(doc.name)}, ${D(k).getDate()} ${MO[D(k).getMonth()]}${all.length?', '+esc(all.map(x=>x.label).join(' + ')):', libre'}${pd?', proposition en attente : '+esc(lblv(pd.new_post)):''}">${body}${xs.length?`<i class="xd" style="background:${esc(col(xs[0]))}"></i>`:''}</button></td>`;
     }
     h+='</tr>';
   }
@@ -1939,7 +1942,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.31 (30 nov.)';
+const APPV='2027.32 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
