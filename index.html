@@ -1493,7 +1493,7 @@ function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent|
 $('wf').addEventListener('click',async e=>{const g=e.target.closest('[data-wfgo]');if(g){mode='m';cur=g.dataset.wfgo+'-15';render();return}
   const fb=e.target.closest('#wfFinal');if(fb){if(!twoTap(fb,'Confirmer la publication'))return;const ym=wfYm(),n=missOf(ym);
     S.final=Object.assign({},S.final,{[ym]:new Date().toISOString()});save();render();let msg='Planning définitif de '+ymLab(ym)+' publié'+(n?` (attention : ${n} poste${n>1?'s':''} encore à pourvoir)`:'');
-    if(REMOTE){try{const j=await fnCall('final',true,{ym});msg+=j.sent?` · alerte envoyée à ${j.sent} appareil${j.sent>1?'s':''}`:' · personne n\'a encore activé les notifications'}catch(err){msg+=' (notification impossible : '+err.message+')'}}
+    if(REMOTE){try{const j=await fnCall('final',true,{ym});msg+=j.users==null?' · alerte non envoyée : la fonction « rappels » n\'est pas à jour dans Supabase':j.sent?` · alerte envoyée à ${j.sent} appareil${j.sent>1?'s':''}`:' · personne n\'a encore activé les notifications'}catch(err){msg+=' (notification impossible : '+err.message+')'}}
     sync(msg);return}
   const b=e.target.closest('#wfSend');if(!b||!twoTap(b,'Confirmer l\'envoi'))return;const ym=wfYm(),n=missOf(ym);
   S.sent=Object.assign({},S.sent,{[ym]:new Date().toISOString()});save();render();
@@ -1819,7 +1819,7 @@ async function loadChat(){if(!sb)return;const {data,error}=await sb.from('chat')
 $('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.trim();if(!txt||!sb)return;$('chatS').disabled=true;
   try{const {data,error}=await sb.from('chat').insert({body:txt.slice(0,1000)}).select().single();if(error)throw error;
     t.value='';t.style.height='';if(!chat.some(m=>m.id===data.id))chat.push(data);renderChat();
-    fnCall('chat',true,{id:data.id}).catch(()=>{})}
+    fnCall('chat',true,{id:data.id}).then(j=>{if(!j||j.users==null)sync('Message envoyé, mais l\'alerte n\'est pas partie : la fonction « rappels » n\'est pas à jour dans Supabase',true);else if(!j.sent)sync('Message envoyé · aucun autre appareil n\'a encore activé les notifications');else sync(`Message envoyé · alerte envoyée à ${j.sent} appareil${j.sent>1?'s':''}`)}).catch(err=>sync('Message envoyé, alerte impossible : '+(err.message||err),true))}
   catch(x){sync('Message non envoyé : '+(x.message||x),true)}finally{$('chatS').disabled=false}};
 $('chatL').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b||!twoTap(b,'Sûr ?'))return;const id=+b.dataset.cdel;
   const {error}=await sb.from('chat').delete().eq('id',id);if(error)return sync('Suppression impossible : '+error.message,true);chat=chat.filter(m=>m.id!==id);renderChat()});
@@ -1847,7 +1847,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.21 (30 nov.)';
+const APPV='2027.22 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
