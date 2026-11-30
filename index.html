@@ -780,7 +780,7 @@ table.g2{border-collapse:separate;border-spacing:0}
   <h2 id="dCellT"></h2>
   <div id="dOpts"></div>
   <div id="dNote"></div>
-  <div class="acts"><button class="tb" id="dSwap" hidden>⇄ Échange</button></div><p class="note" id="dSwN" style="color:var(--red);margin:4px 0 0"></p>
+  <div class="acts"><button class="tb" id="dSwap" hidden>⇄ Échange</button><button class="tb" id="dReqGo" hidden>＋ Demande d'intérim</button></div><p class="note" id="dSwN" style="color:var(--red);margin:4px 0 0"></p>
   <div class="acts"><button class="tb" id="dClear">Tout retirer</button><span style="flex:1"></span><button class="tb" id="dClose" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700;min-width:120px">Terminé</button></div>
 </dialog>
 <dialog id="dSw" class="sheet">
@@ -1104,7 +1104,7 @@ function cellOpts(){
 function openCell(k,d){
   openC={k,d};const dd=D(k);
   $('dCellT').textContent=(d===U.me?'':DOC(d).name+' · ')+dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  cellOpts();$('dSwap').hidden=isSec||!canEdit;$('dSwN').textContent='';$('dCell').showModal();
+  cellOpts();$('dSwap').hidden=isSec||!canEdit;$('dReqGo').hidden=!(canAdmin&&!isSec);$('dSwN').textContent='';$('dCell').showModal();
 }
 $('dOpts').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;setCell(openC.k,openC.d,b.dataset.p);save();cellOpts();render()});
 const t2h=v=>v?String(+v.slice(0,2))+':'+v.slice(3,5):'',h2t=v=>{const m=String(v||'').match(/^(\d{1,2}):(\d{2})$/);return m?pad(+m[1])+':'+m[2]:''};
@@ -1115,13 +1115,14 @@ function renderNote(){const {k,d}=openC,ps=ids(get(k,d)).map(P).filter(noteable)
 $('dNote').addEventListener('change',e=>{const w=e.target.closest('[data-np]');if(!w)return;const {k,d}=openC,g=f=>w.querySelector(`[data-nf=${f}]`).value;
   const n=g('n').trim().slice(0,40),a=t2h(g('a')),b=t2h(g('b')),t=a&&b?a+'–'+b:a?a:'';setNote(k,d,w.dataset.np,{...(n?{n}:{}),...(t?{t}:{})});save();render()});
 $('dClear').onclick=()=>{const {k,d}=openC;if(canAdmin)setCell(k,d,null);else{const v=autoOnly(get(k,d));if(v)(S.plan[k]=S.plan[k]||{})[d]=v;else setCell(k,d,null)}save();$('dCell').close();render()};
+$('dReqGo').onclick=()=>{const k=openC.k;$('dCell').close();openDay(k);setTimeout(()=>$('dReq').scrollIntoView({block:'nearest'}),50)};
 $('dClose').onclick=()=>$('dCell').close();
 for(const dl of document.querySelectorAll('dialog'))dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
 
 let reqK=null;
 function renderReq(k){reqK=k;const box=$('dReq');box.hidden=!(canAdmin&&!isSec);if(box.hidden)return;
   const r=(S.req||{})[k]||{};
-  $('dReqL').innerHTML=Object.entries(r).filter(([,n])=>n>0).map(([pid,n])=>`<li><i style="background:${esc(col(P(pid)||{}))}"></i><span>${esc(P(pid)?.label||pid)} : ${n} intérimaire${n>1?'s':''} demandé${n>1?'s':''}</span><button class="tb" data-reqdel="${esc(pid)}" aria-label="Retirer une demande">Retirer</button></li>`).join('')||'<li><span>Aucune demande ce jour-là.</span></li>';
+  $('dReqL').innerHTML=Object.entries(r).filter(([,n])=>n>0).map(([pid,n])=>`<li><i style="background:${esc(col(P(pid)||{}))}"></i><span>${esc(P(pid)?.label||pid)} : ${n} intérimaire${n>1?'s':''} demandé${n>1?'s':''}</span><button class="tb" data-reqdel="${esc(pid)}" aria-label="Retirer une demande">Retirer</button></li>`).join('')||'<li style="display:block">Aucune demande ce jour-là.</li>';
   const keep=$('dReqP').value;$('dReqP').innerHTML=S.posts.filter(p=>(p.cat==='travail'||p.cat==='garde')&&!offDay(p,k)).map(p=>`<option value="${esc(p.id)}">${esc(p.code)} · ${esc(p.label)}</option>`).join('');if(keep&&[...$('dReqP').options].some(o=>o.value===keep))$('dReqP').value=keep}
 const reqSet=(k,pid,dn)=>{S.req=S.req||{};const r=S.req[k]=S.req[k]||{};r[pid]=Math.max(0,(+r[pid]||0)+dn);if(!r[pid])delete r[pid];if(!Object.keys(r).length)delete S.req[k];S.ex=false;save();render();openDay(k)};
 $('dReqAdd').onclick=()=>{if(reqK&&$('dReqP').value){reqSet(reqK,$('dReqP').value,1);sync('Demande d\'intérim ajoutée : elle apparaît dans les postes à pourvoir du secrétariat')}};
@@ -1772,7 +1773,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.17 (30 nov.)';
+const APPV='2027.18 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
