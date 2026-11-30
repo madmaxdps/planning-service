@@ -118,6 +118,7 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 .tabs button[aria-pressed=true]{color:var(--blue);font-weight:700}
 .authing .tabs{display:none}
 .tabs button{position:relative}.tabs .dot{position:absolute;top:9px;left:calc(50% + 8px);width:10px;height:10px;border-radius:50%;background:var(--red,#e11d48);border:2px solid var(--bg)}
+.dlb.chg{background:color-mix(in srgb,#f59e0b 16%,var(--card))}
 .dlb.fin{background:color-mix(in srgb,#10b981 16%,var(--card))}
 .ctoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:min(460px,calc(100% - 24px));display:flex;gap:10px;align-items:center;background:var(--blue);color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer}
 .ctoast b{display:block}.ctoast span{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis}.ctoast button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:10px;height:34px;padding:0 10px;font-weight:700;cursor:pointer}
@@ -815,6 +816,19 @@ table.g2{border-collapse:separate;border-spacing:0}
   <div class="acts"><button class="tb" id="dSwap" hidden>⇄ Échange</button><button class="tb" id="dReqGo" hidden>＋ Demande d'intérim</button></div><p class="note" id="dSwN" style="color:var(--red);margin:4px 0 0"></p>
   <div class="acts"><button class="tb" id="dClear">Tout retirer</button><span style="flex:1"></span><button class="tb" id="dClose" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700;min-width:120px">Terminé</button></div>
 </dialog>
+<dialog id="dProp" class="sheet">
+  <h2 id="prT">Proposer une modification</h2>
+  <form id="fProp" style="display:grid;gap:10px">
+   <p class="note" id="prCur" style="margin:0"></p>
+   <div class="swdocs" id="prMode"><button type="button" class="tb" data-pm="rep" aria-pressed="true">Remplacer par</button><button type="button" class="tb" data-pm="add" aria-pressed="false">Ajouter</button><button type="button" class="tb" data-pm="clr" aria-pressed="false">Tout retirer</button></div>
+   <div class="swdocs" id="prPosts"></div>
+   <input class="in" id="prNote" maxlength="200" style="height:44px" placeholder="Motif (facultatif), ex. échange avec Dr X">
+   <p class="note" id="prNew" style="margin:0;font-weight:600"></p>
+   <p class="note" style="margin:0">Le médecin reçoit une alerte et valide ou refuse. Rien ne change tant qu'il n'a pas accepté.</p>
+   <p class="note" id="prErr" style="margin:0;color:var(--red)"></p>
+   <div class="acts"><button class="tb" type="button" onclick="this.closest('dialog').close()">Fermer</button><span style="flex:1"></span><button class="tb" type="submit" id="prSend" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Proposer</button></div>
+  </form>
+</dialog>
 <dialog id="dSw" class="sheet">
   <h2 id="swWhat">Échange</h2>
   <form id="fSw" style="display:grid;gap:12px">
@@ -1122,7 +1136,7 @@ $('pal').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b
 $('board').addEventListener('click',e=>{
   const dy=e.target.closest('[data-day]');if(dy)return openDay(dy.dataset.day);
   const c=e.target.closest('[data-k]');if(!c)return;const k=c.dataset.k,d=c.dataset.d;
-  if(!mayEdit(d))return openDay(k);
+  if(!mayEdit(d)){if(isSec&&sb&&DOC(d)&&!DOC(d).tmp)return openProp(k,d);return openDay(k)}
   if(brush){if(brush!=='x'&&!allowed(P(brush)))return;if(brush==='x'&&!canAdmin&&!isSec){(S.plan[k]=S.plan[k]||{})[d]=autoOnly(get(k,d));if(!S.plan[k][d])delete S.plan[k][d];save();render();return}setCell(k,d,brush==='x'?null:brush);save();render();return}
   openCell(k,d);
 });
@@ -1469,7 +1483,7 @@ function renderMe(){
   if(!me&&REMOTE&&!canAdmin&&!isSec){$('mPick').innerHTML='<h2>Compte pas encore relié</h2><p class="note">Votre compte n\'est pas encore relié à une ligne du planning. Demandez à l\'administrateur de le faire dans Réglages, Comptes.</p>';return}
   if(!me){$('mWho').textContent='';$('mPickL').innerHTML=S.docs.map(d=>`<button class="opt" data-me="${esc(d.id)}" style="background:var(--soft)">${esc(d.name)}</button>`).join('')||'<p class="note">Aucun médecin : ajoutez l\'équipe dans Réglages.</p>';return}
   $('mWho').textContent=me.name+(canAdmin||isSec||!REMOTE?' · changer':'');$('mPer').hidden=!mayEdit(me.id);$('mWho').disabled=REMOTE&&!canAdmin&&!isSec;
-  $('agenda').innerHTML=finBanner()+(me.id===U.me?dlBanner():'')+(mv==='m'?monthView(me.id):weekView(me.id));mselPaint();
+  $('agenda').innerHTML=chgBanner()+finBanner()+(me.id===U.me?dlBanner():'')+(mv==='m'?monthView(me.id):weekView(me.id));mselPaint();
   let mons;if(mv==='m'){const [y,m]=meM.split('-').map(Number),n=new Date(y,m,0).getDate();mons=[...new Set(Array.from({length:n},(_,i)=>monOf(meM+'-'+pad(i+1))))]}else mons=[meW];
   const warn=[];
   for(const mon of mons.filter(m=>addD(m,6)>=TK)){const c=capa(mon,me.id);if(c.ind&&c.max<c.target)warn.push(`Semaine du ${D(mon).getDate()} ${MO[D(mon).getMonth()]} : avec ${c.ind} jour(s) d'indisponibilité, vous ne pourrez atteindre que ${c.max} h sur ${c.target} h.`)}
@@ -1497,8 +1511,8 @@ function renderWf(){const el=$('wf');if(!el)return;const ym=wfYm(),sent=(S.sent|
       <li class="${sent?'ok':''}"><span>3</span>Transmettre au secrétariat, qui place les intérimaires sur les ${n} poste${n>1?'s':''} restant${n>1?'s':''}.${sent?` <em>Transmis le ${esc(D(sent.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li>
       <li class="${fin?'ok':''}"><span>4</span>Une fois l'intérim placé, publier le planning définitif : toute l'équipe et le secrétariat sont alertés.${fin?` <em>Publié le ${esc(D(fin.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</em>`:''}</li></ol>
       <div class="acts"><button class="tb" id="wfSend">${sent?'Transmettre à nouveau':'Transmettre au secrétariat'}</button>${sent?`<button class="tb pri" id="wfFinal">${fin?'Republier (modifications)':'Publier le planning définitif'}</button>`:''}</div></div>`;return}
-  if(isSec){const L=Object.entries(S.sent||{}).filter(([y])=>y>=TK.slice(0,7)).sort();
-    el.innerHTML=L.length?L.map(([y,at])=>{const n=missOf(y);return `<div class="wfc sec"><b>Planning de ${esc(ymLab(y))} transmis le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</b><p>${n?`${n} poste${n>1?'s':''} à pourvoir par intérim (pastilles rouges sous les dates et liste des alertes).`:'Tous les postes sont pourvus.'}${(S.final||{})[y]?` <b>Planning définitif publié.</b>`:''}</p>${y!==ym?`<div class="acts"><button class="tb" data-wfgo="${esc(y)}">Afficher ${esc(ymLab(y))}</button></div>`:''}</div>`}).join(''):(`<div class="wfc sec"><p>Le planning de ${esc(lab)} est en préparation par l'administrateur. Une notification vous préviendra dès qu'il vous sera transmis.</p></div>`);return}
+  if(isSec){const sl=chgSecList();const L=Object.entries(S.sent||{}).filter(([y])=>y>=TK.slice(0,7)).sort();
+    el.innerHTML=L.length?L.map(([y,at])=>{const n=missOf(y);return `<div class="wfc sec"><b>Planning de ${esc(ymLab(y))} transmis le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</b><p>${n?`${n} poste${n>1?'s':''} à pourvoir par intérim (pastilles rouges sous les dates et liste des alertes).`:'Tous les postes sont pourvus.'}${(S.final||{})[y]?` <b>Planning définitif publié.</b>`:''}</p>${y!==ym?`<div class="acts"><button class="tb" data-wfgo="${esc(y)}">Afficher ${esc(ymLab(y))}</button></div>`:''}</div>`}).join(''):(`<div class="wfc sec"><p>Le planning de ${esc(lab)} est en préparation par l'administrateur. Une notification vous préviendra dès qu'il vous sera transmis.</p></div>`);el.innerHTML+=sl;return}
   el.innerHTML=''}
 $('wf').addEventListener('click',async e=>{const g=e.target.closest('[data-wfgo]');if(g){mode='m';cur=g.dataset.wfgo+'-15';render();return}
   const fb=e.target.closest('#wfFinal');if(fb){if(!twoTap(fb,'Confirmer la publication'))return;const ym=wfYm(),n=missOf(ym);
@@ -1546,7 +1560,7 @@ $('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await push
 $('pushTest').onclick=async()=>{pInfo('Envoi du test…');try{const j=await TO(fnCall('test',true),20000,'Le service de notifications ne répond pas.');const t=j.sent?'Notification de test envoyée : elle doit arriver dans quelques secondes.':j.failed?'Envoi refusé par le service du téléphone : touchez « Réactiver ».':'Aucun appareil enregistré pour ce compte.';pInfo(t,!j.sent);sync(t,!j.sent);if(!j.sent){$('pushOn').hidden=false;$('pushOn').textContent='Réactiver'}}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}};
 $('pushSend').onclick=async()=>{const b=$('pushSend');if(!twoTap(b,'Confirmer l\'envoi'))return;try{const j=await fnCall('send',true);sync(`${j.sent||0} notification(s) envoyée(s) à ${j.users||0} médecin(s) en retard`)}catch(e){sync(e.message,true)}finally{b.dataset.sure='';b.textContent='Envoyer maintenant une notification aux retardataires';b.style.fontSize=''}};
 setTimeout(()=>pushRefresh().catch(()=>{}));
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}if(e.data==='chat'){loadChat();showTab('Chat')}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='echanges'){loadSwaps();openSwL()}if(e.data==='modifs'){loadChg();showTab('Me')}if(e.data==='chat'){loadChat();showTab('Chat')}});
 $('agenda').addEventListener('click',e=>{const b=e.target.closest('[data-pushon]');if(!b)return;e.stopImmediatePropagation();showTab('Set');const i=$('pushInfo');if(i){const d=i.closest('details');if(d)d.open=true;setTimeout(()=>i.scrollIntoView({block:'center'}),60)}if(PUSH!=='install')$('pushOn').click()},true);
 // ===== Saisie du planning : dates limites, rappels, suivi =====
 let ACC=[];
@@ -1778,7 +1792,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);canEdit=true;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
+  await pull();startApp();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab('Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -1792,6 +1806,42 @@ async function afterLogin(){
      const plan=S.plan;S=norm(Object.assign({},pl.new.data,{plan,notes:S.notes}));lastAt=pl.new.updated_at;baseCfg=cfgOf(S);ls(KEY+'-cache',{S,U});renderEditors();render();sync('Réglages mis à jour par l\'administrateur');
    }).subscribe();
 }
+// --- Modifications proposées par le secrétariat ---
+let CHG=[],prSt=null;
+const lblv=v=>v?ids(v).map(x=>P(x)?.label||x).join(' + '):'rien';
+const fDay=k=>D(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+async function loadChg(){if(!sb)return;const {data,error}=await sb.from('change_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error)return;CHG=data||[];chgBadge();if(tab==='Me')renderMe();else render()}
+const chgTodo=()=>CHG.filter(r=>r.status==='proposed'&&(r.doc_id===U.me||canAdmin)&&!isSec);
+function chgBadge(){}
+function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · « '+esc(r.note)+' »':''}</small></div><div class="acts"><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div></div>`).join('')}
+async function chgRespond(id,ok){try{const {data,error}=await sb.rpc('respond_change',{p_id:id,p_accept:ok});if(error)throw error;
+    if(data==='stale')sync('Le planning de ce jour a changé depuis la proposition : elle est annulée, le secrétariat doit en refaire une',true);
+    else{sync(ok?'Modification acceptée : le planning est à jour':'Modification refusée');fnCall('chg',true,{id}).catch(()=>{})}}
+  catch(e){sync('Réponse impossible : '+(e.message||e),true)}loadChg();if(ok&&typeof pull==='function'){try{await pull();render();if(tab==='Me')renderMe()}catch(e){}}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-chok]'),b=e.target.closest('[data-chko]');if(!a&&!b)return;e.stopPropagation();const el=a||b;if(!twoTap(el,a?'Confirmer':'Sûr ?'))return;chgRespond(+(a?a.dataset.chok:b.dataset.chko),!!a)},true);
+function openProp(k,d){prSt={k,d,mode:'rep',pid:''};$('prT').textContent='Proposer une modification · '+DOC(d).name+' · '+fDay(k);
+  const cur=get(k,d),pend=CHG.find(r=>r.status==='proposed'&&r.day===k&&r.doc_id===d);
+  $('prCur').innerHTML='Actuellement : <b>'+esc(lblv(cur))+'</b>'+(pend?'<br>Une proposition est déjà en attente ('+esc(lblv(pend.new_post))+') : la nouvelle la remplacera.':'');
+  $('prPosts').innerHTML=S.posts.filter(p=>!offDay(p,k)).map(p=>`<button type="button" class="tb" data-pp="${esc(p.id)}" aria-pressed="false"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(col(p))};margin-right:6px"></i>${esc(p.code)}</button>`).join('');
+  $('prNote').value='';$('prErr').textContent='';prPaint();$('dProp').showModal()}
+function prVal(){const {k,d,mode,pid}=prSt,cur=get(k,d);if(mode==='clr')return '';if(!pid)return null;return mode==='add'?(combine(cur,pid)||cur):pid}
+function prPaint(){for(const b of $('prMode').children)b.setAttribute('aria-pressed',b.dataset.pm===prSt.mode);$('prPosts').hidden=prSt.mode==='clr';
+  for(const b of $('prPosts').children)b.setAttribute('aria-pressed',b.dataset.pp===prSt.pid);const v=prVal();
+  $('prNew').textContent=v==null?'Choisissez un poste.':'Proposé : '+lblv(v);$('prSend').disabled=v==null||(v||'')===(get(prSt.k,prSt.d)||'')}
+$('prMode').addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b){prSt.mode=b.dataset.pm;prPaint()}});
+$('prPosts').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(b){prSt.pid=b.dataset.pp;prPaint()}});
+$('fProp').onsubmit=async e=>{e.preventDefault();const v=prVal();if(v==null)return;$('prSend').disabled=true;
+  try{const {data,error}=await sb.rpc('propose_change',{p_day:prSt.k,p_doc:prSt.d,p_new:v,p_note:$('prNote').value.trim()});if(error)throw error;
+    $('dProp').close();let msg='Proposition envoyée à '+DOC(prSt.d).name;
+    try{const j=await fnCall('chg',true,{id:data});msg+=j.users==null?' (alerte non envoyée : fonction « rappels » pas à jour)':j.sent?' (alerte envoyée)':' (il n\'a pas encore activé les notifications)'}catch(x){}
+    sync(msg);loadChg()}
+  catch(x){$('prErr').textContent=/change_requests|propose_change|function/i.test(x.message||'')?'Les propositions ne sont pas encore activées : l\'administrateur doit exécuter la mise à jour SQL.':(x.message||String(x))}finally{$('prSend').disabled=false}};
+function chgSecList(){const L=CHG.filter(r=>r.created_by===prof?.id).slice(0,8);if(!L.length)return '';
+  const st={proposed:'⏳ en attente',accepted:'✅ acceptée',refused:'❌ refusée',cancelled:'annulée',stale:'périmée (planning modifié entre-temps)'};
+  return `<div class="wfc sec"><b>Mes propositions de modification</b><ul style="margin:6px 0 0;padding-left:18px">${L.map(r=>`<li style="margin:4px 0">${esc(DOC(r.doc_id)?.name||r.doc_id)}, ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → ${esc(lblv(r.new_post))} · <b>${st[r.status]||r.status}</b>${r.status==='proposed'?` <button class="tb" data-chx="${r.id}" style="height:30px">Annuler</button>`:''}</li>`).join('')}</ul></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-chx]');if(!b)return;e.stopPropagation();if(!twoTap(b,'Sûr ?'))return;const {error}=await sb.rpc('cancel_change',{p_id:+b.dataset.chx});sync(error?'Annulation impossible : '+error.message:'Proposition annulée',!!error);loadChg()},true);
+function chgLive(){sb.channel('chg').on('postgres_changes',{event:'*',schema:'public',table:'change_requests'},pl=>{const r=pl.new;loadChg();
+  if(r&&pl.eventType==='INSERT'&&r.status==='proposed'&&r.created_by!==prof?.id&&(r.doc_id===U.me||canAdmin)&&!isSec)sync('📝 Modification proposée par le secrétariat : voir Mon planning')}).subscribe()}
 // --- Chat de l'équipe ---
 let chat=[],chatErr='';const CHK=KEY+'-chatseen';
 const EMO=['👍','👌','✅','❌','🙏','😊','😅','😂','🤔','👋','🔄','📅','🏥','💉','☕','🎉','❤️','😴'];
@@ -1857,7 +1907,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.24 (30 nov.)';
+const APPV='2027.25 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});

@@ -1,5 +1,5 @@
 // Cache hors ligne : l'appli s'ouvre sans réseau. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'planning-service-v42';
+const VERSION = 'planning-service-v43';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './supabase.js'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -24,14 +24,14 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Planning de service', {
-    body: d.body || 'Pensez à compléter votre planning.', icon: './icon-192.png', badge: './icon-192.png', tag: /echange/.test(d.url || '') ? 'echange' : /définitif/.test(d.title || '') ? 'final' : /#chat/.test(d.url || '') ? 'chat' : 'rappel-planning', renotify: true, data: { url: d.url || './' }
+    body: d.body || 'Pensez à compléter votre planning.', icon: './icon-192.png', badge: './icon-192.png', tag: /echange/.test(d.url || '') ? 'echange' : /définitif/.test(d.title || '') ? 'final' : /#chat/.test(d.url || '') ? 'chat' : /#modifs/.test(d.url || '') ? 'modifs' : 'rappel-planning', renotify: true, data: { url: d.url || './' }
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     const u = e.notification.data && e.notification.data.url || './';
-    for (const c of l) if ('focus' in c) { if (/echanges/.test(u)) c.postMessage('echanges'); else if (/#chat/.test(u)) c.postMessage('chat'); return c.focus(); }
+    for (const c of l) if ('focus' in c) { if (/echanges/.test(u)) c.postMessage('echanges'); else if (/#chat/.test(u)) c.postMessage('chat'); else if (/#modifs/.test(u)) c.postMessage('modifs'); return c.focus(); }
     return clients.openWindow(e.notification.data && e.notification.data.url || './');
   }));
 });
