@@ -1827,7 +1827,7 @@ async function afterLogin(){
 let CHG=[],prSt=null;
 const lblv=v=>v?ids(v).map(x=>P(x)?.label||x).join(' + '):'rien';
 const fDay=k=>D(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-async function loadChg(){if(!sb)return;const {data,error}=await sb.from('change_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error)return;CHG=data||[];chgBadge();if(tab==='Me')renderMe();else render()}
+async function loadChg(){if(!sb)return;const {data,error}=await sb.from('change_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error)return;const same=JSON.stringify(data||[])===JSON.stringify(CHG);CHG=data||[];if(same)return;chgBadge();if(tab==='Me')renderMe();else render()}
 const chgTodo=()=>CHG.filter(r=>r.status==='proposed'&&(r.doc_id===U.me||canAdmin)&&!isSec);
 function chgBadge(){}
 function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · '+esc(noteTxt(r.note)):''}</small></div><div class="acts"><button class="tb" data-chm="${r.id}">💬 Discuter${(r.msgs||[]).length?' ('+r.msgs.length+')':''}</button><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div>${cmLast(r)}</div>`).join('')}
@@ -1929,7 +1929,7 @@ function renderChat(){const el=$('chatL');if(!el)return;
   if(tab==='Chat'&&!ro){if(chat.length)localStorage.setItem(CHK,String(chat[chat.length-1].id));setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30)}chatDot()}
 async function loadChat(){if(!sb)return;const {data,error}=await sb.from('chat').select('*').order('at',{ascending:false}).limit(150);
   if(error){chatErr=/chat|relation|schema/i.test(error.message||'')?'Le chat n\'est pas encore activé : l\'administrateur doit exécuter la mise à jour SQL du chat.':'Chat indisponible : '+error.message;renderChat();return}
-  chatErr='';const prev=chat.length?chat[chat.length-1].id:0;chat=(data||[]).reverse();renderChat();
+  const nx=(data||[]).reverse(),same=!chatErr&&JSON.stringify(nx)===JSON.stringify(chat);chatErr='';const prev=chat.length?chat[chat.length-1].id:0;chat=nx;if(same)return;renderChat();
   const u=unread().filter(m=>m.id>prev);if(u.length){const m=u[u.length-1];chatToast(u.length>1?`${u.length} messages non lus · dernier de ${m.by_name||'?'}`:`${m.by_name||'?'} : ${m.body}`)}}
 $('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.trim();if((!txt&&!chatAtt)||!sb)return;$('chatS').disabled=true;
   try{const row={body:(txt||('📎 '+chatAtt.name)).slice(0,1000)};
@@ -1943,7 +1943,10 @@ $('chatF').onsubmit=async e=>{e.preventDefault();const t=$('chatT'),txt=t.value.
   catch(x){sync('Message non envoyé : '+(x.message||x),true)}finally{$('chatS').disabled=false}};
 $('chatL').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b||!twoTap(b,'Sûr ?'))return;const id=+b.dataset.cdel;
   const fp=chat.find(m=>m.id===id)?.file_path;const {error}=await sb.from('chat').delete().eq('id',id);if(error)return sync('Suppression impossible : '+error.message,true);if(fp)sb.storage.from('chat').remove([fp]).catch(()=>{});chat=chat.filter(m=>m.id!==id);renderChat()});
-function chatLive(){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb&&prof)loadChat()});sb.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'chat'},pl=>{const m=pl.new;if(!m||chat.some(x=>x.id===m.id))return;chat.push(m);renderChat();
+function chatLive(){document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sb&&prof)loadChat()});
+  // filet de sécurité : sur PC la fenêtre reste « visible » même quand la connexion temps réel a été coupée (veille, Wi-Fi…)
+  let lastPoll=0;const poll=()=>{if(!sb||!prof||document.visibilityState!=='visible'||Date.now()-lastPoll<5e3)return;lastPoll=Date.now();loadChat();if(typeof loadChg==='function')loadChg()};
+  setInterval(poll,30e3);addEventListener('focus',poll);addEventListener('online',poll);sb.channel('chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'chat'},pl=>{const m=pl.new;if(!m||chat.some(x=>x.id===m.id))return;chat.push(m);renderChat();
     if(m.by_user!==prof?.id&&tab!=='Chat')chatToast((m.by_name||'?')+' : '+String(m.body||''))})
   .on('postgres_changes',{event:'DELETE',schema:'public',table:'chat'},pl=>{const id=pl.old?.id;if(id){chat=chat.filter(m=>m.id!==id);renderChat()}}).subscribe()}
 async function boot(){
@@ -1967,7 +1970,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.33 (30 nov.)';
+const APPV='2027.34 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
