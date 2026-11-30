@@ -789,7 +789,7 @@ table.g2{border-collapse:separate;border-spacing:0}
   <p id="acct"></p>
   <p class="grp">Notifications de rappel</p>
   <p class="note" id="pushInfo">…</p>
-  <div class="acts"><button class="tb" id="pushOn">Activer sur ce téléphone</button><button class="tb" id="pushTest">Tester</button></div>
+  <div class="acts"><button class="tb" id="pushOn">Activer sur cet appareil</button><button class="tb" id="pushTest">Tester</button></div>
   <p class="note" id="appv"></p>
   <div class="acts"><button class="tb" id="chPw">Changer mon mot de passe</button><button class="tb" id="logout">Se déconnecter</button></div>
 </details>
@@ -1509,7 +1509,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 async function pushRefresh(){
   try{if(!REMOTE||!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))PUSH=isIOS()&&!standalone()?'install':'unsupported';
     else{const r=await Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),5000))]),sub=await r.pushManager.getSubscription();PUSH=Notification.permission==='denied'?'denied':sub&&Notification.permission==='granted'?'on':'off'}}catch(e){PUSH='unsupported'}
-  const T={on:'Activées sur ce téléphone.',off:'Pas encore activées sur ce téléphone.',denied:'Bloquées : autorisez les notifications pour cette appli dans les réglages du téléphone.',install:'Sur iPhone, installez d\'abord l\'appli sur l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), ouvrez-la depuis l\'icône, puis activez les notifications ici.',unsupported:REMOTE?'Ce navigateur ne gère pas les notifications.':'Disponible dans la version en ligne.'};
+  const T={on:'Activées sur cet appareil.',off:'Pas encore activées sur cet appareil.',denied:'Bloquées : autorisez les notifications pour cette appli dans les réglages du téléphone.',install:'Sur iPhone, installez d\'abord l\'appli sur l\'écran d\'accueil (Partager › Sur l\'écran d\'accueil), ouvrez-la depuis l\'icône, puis activez les notifications ici.',unsupported:REMOTE?'Ce navigateur ne gère pas les notifications.':'Disponible dans la version en ligne.'};
   if($('pushInfo'))$('pushInfo').textContent=T[PUSH]||'';$('pushOn').hidden=PUSH!=='off';$('pushTest').hidden=PUSH!=='on';
   if(tab==='Me'&&typeof renderMe==='function')renderMe();
 }
@@ -1532,7 +1532,7 @@ async function pushEnable(){
   const {error}=await sb.from('push_subs').insert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth});
   if(error&&error.code!=='23505')throw new Error('Enregistrement impossible : '+error.message);
 }
-$('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await pushEnable();sync('Notifications activées sur ce téléphone');await pushRefresh();pInfo('Activées sur ce téléphone. Touchez « Tester ».')}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}finally{b.disabled=false}};
+$('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await pushEnable();sync('Notifications activées sur cet appareil');await pushRefresh();pInfo('Activées sur cet appareil. Touchez « Tester ».')}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}finally{b.disabled=false}};
 $('pushTest').onclick=async()=>{pInfo('Envoi du test…');try{const j=await TO(fnCall('test',true),20000,'Le service de notifications ne répond pas.');const t=j.sent?'Notification de test envoyée : elle doit arriver dans quelques secondes.':j.failed?'Envoi refusé par le service du téléphone : touchez « Réactiver ».':'Aucun appareil enregistré pour ce compte.';pInfo(t,!j.sent);sync(t,!j.sent);if(!j.sent){$('pushOn').hidden=false;$('pushOn').textContent='Réactiver'}}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}};
 $('pushSend').onclick=async()=>{const b=$('pushSend');if(!twoTap(b,'Confirmer l\'envoi'))return;try{const j=await fnCall('send',true);sync(`${j.sent||0} notification(s) envoyée(s) à ${j.users||0} médecin(s) en retard`)}catch(e){sync(e.message,true)}finally{b.dataset.sure='';b.textContent='Envoyer maintenant une notification aux retardataires';b.style.fontSize=''}};
 setTimeout(()=>pushRefresh().catch(()=>{}));
@@ -1847,7 +1847,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.22 (30 nov.)';
+const APPV='2027.23 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
