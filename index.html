@@ -2032,7 +2032,7 @@ $('chPw').onclick=()=>showAuth('',true);
 // --- Alertes déjà vues : effacées de cet appareil à l'ouverture ; présence signalée pour ne pas alerter les autres appareils pendant qu'on utilise l'appli ---
 function clearNotifs(){try{if('serviceWorker' in navigator&&document.visibilityState==='visible')navigator.serviceWorker.ready.then(r=>r.getNotifications?r.getNotifications():[]).then(l=>l.forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 let presAt=0,presOff=false;
-function presence(){if(!sb||!prof||presOff||lkMode||Date.now()-presAt<60e3)return;presAt=Date.now();sb.from('presence').upsert({user_id:prof.id,at:new Date().toISOString()}).then(({error})=>{if(error&&/presence|relation|schema/i.test(error.message||''))presOff=true},()=>{})}
+function presence(){if(!sb||!prof||presOff||lkMode||Date.now()-presAt<60e3)return;presAt=Date.now();try{sb.from('presence').upsert({user_id:prof.id,at:new Date().toISOString()}).then(({error})=>{if(error&&/presence|relation|schema/i.test(error.message||''))presOff=true},()=>{})}catch(e){presOff=true}}
 for(const ev of ['pointerdown','keydown','touchstart','wheel'])addEventListener(ev,presence,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&prof){clearNotifs();presAt=0;presence()}});
 // --- Verrouillage de l'appareil : code à 4 chiffres après 1 h sans utilisation (réglage propre à chaque appareil) ---
