@@ -1,5 +1,5 @@
 // Cache hors ligne : l'appli s'ouvre sans réseau. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'planning-service-v60';
+const VERSION = 'planning-service-v61';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './supabase.js'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -23,10 +23,20 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Planning de service', {
-    body: d.body || 'Pensez à compléter votre planning.', icon: './icon-192.png', badge: './icon-192.png', tag: (/echange/.test(d.url || '') ? 'echange' : /définitif/.test(d.title || '') ? 'final' : /#chat/.test(d.url || '') ? 'chat' : /#modifs/.test(d.url || '') ? 'modifs' : 'rappel-planning') + '-' + Date.now(), renotify: true, requireInteraction: false, silent: false, vibrate: [200, 100, 200], data: { url: d.url || './' }
+  const cat = /echange/.test(d.url || '') ? 'echange' : /définitif/.test(d.title || '') ? 'final' : /#chat/.test(d.url || '') ? 'chat' : /#modifs/.test(d.url || '') ? 'modifs' : 'rappel';
+  // une seule alerte par catégorie sur l'appareil : les précédentes non lues sont regroupées (« 3 nouveaux… »)
+  e.waitUntil(self.registration.getNotifications().then(old => {
+    let n = 1;
+    for (const o of old) if ((o.data && o.data.cat) === cat) { n += (o.data.n || 1); o.close(); }
+    const title = n > 1 && cat === 'chat' ? n + ' nouveaux messages dans le chat' : n > 1 && cat === 'modifs' ? n + ' nouvelles alertes sur les propositions' : n > 1 && cat === 'echange' ? n + ' nouvelles alertes d\'échange' : (d.title || 'Planning de service');
+    return self.registration.showNotification(title, {
+      body: (n > 1 ? 'Dernier : ' : '') + (d.body || 'Pensez à compléter votre planning.'), icon: './icon-192.png', badge: './icon-192.png',
+      tag: cat + '-' + Date.now(), renotify: true, silent: false, vibrate: [200, 100, 200], data: { url: d.url || './', cat, n }
+    });
   }));
 });
+// l'appli ouverte sur cet appareil demande d'effacer les alertes déjà vues
+self.addEventListener('message', e => { if (e.data === 'clear-notifs') e.waitUntil(self.registration.getNotifications().then(l => l.forEach(n => n.close()))); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
