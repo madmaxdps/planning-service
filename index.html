@@ -823,6 +823,7 @@ table.g2{border-collapse:separate;border-spacing:0}
    <p class="note" id="prCur" style="margin:0"></p>
    <div class="swdocs" id="prMode"><button type="button" class="tb" data-pm="rep" aria-pressed="true">Remplacer par</button><button type="button" class="tb" data-pm="add" aria-pressed="false">Ajouter</button><button type="button" class="tb" data-pm="clr" aria-pressed="false">Tout retirer</button></div>
    <div class="swdocs" id="prPosts"></div>
+   <div id="prReu" hidden style="display:grid;gap:8px;grid-template-columns:1fr 1fr"><input class="in" id="prRn" maxlength="40" style="height:44px;grid-column:1/-1" placeholder="Nom de la réunion, ex. Staff, CLIN, conseil de bloc"><label class="note" style="margin:0">Début <input class="in" type="time" id="prRa" style="height:44px;width:100%"></label><label class="note" style="margin:0">Fin <input class="in" type="time" id="prRb" style="height:44px;width:100%"></label></div>
    <input class="in" id="prNote" maxlength="200" style="height:44px" placeholder="Motif (facultatif), ex. échange avec Dr X">
    <p class="note" id="prNew" style="margin:0;font-weight:600"></p>
    <p class="note" style="margin:0">Le médecin reçoit une alerte et valide ou refuse. Rien ne change tant qu'il n'a pas accepté.</p>
@@ -1816,25 +1817,32 @@ const fDay=k=>D(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',mont
 async function loadChg(){if(!sb)return;const {data,error}=await sb.from('change_requests').select('*').order('created_at',{ascending:false}).limit(200);if(error)return;CHG=data||[];chgBadge();if(tab==='Me')renderMe();else render()}
 const chgTodo=()=>CHG.filter(r=>r.status==='proposed'&&(r.doc_id===U.me||canAdmin)&&!isSec);
 function chgBadge(){}
-function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · « '+esc(r.note)+' »':''}</small></div><div class="acts"><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div></div>`).join('')}
+function chgBanner(){const L=chgTodo();return L.map(r=>`<div class="dlb chg"><div><b>📝 Modification proposée${r.doc_id!==U.me?' pour '+esc(DOC(r.doc_id)?.name||r.doc_id):''}</b><small>${esc(r.by_name||'Le secrétariat')} propose le ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b>${r.note?' · '+esc(noteTxt(r.note)):''}</small></div><div class="acts"><button class="tb pri" data-chok="${r.id}">Accepter</button><button class="tb" data-chko="${r.id}">Refuser</button></div></div>`).join('')}
 async function chgRespond(id,ok){try{const {data,error}=await sb.rpc('respond_change',{p_id:id,p_accept:ok});if(error)throw error;
     if(data==='stale')sync('Le planning de ce jour a changé depuis la proposition : elle est annulée, le secrétariat doit en refaire une',true);
     else{sync(ok?'Modification acceptée : le planning est à jour':'Modification refusée');fnCall('chg',true,{id}).catch(()=>{})}}
-  catch(e){sync('Réponse impossible : '+(e.message||e),true)}loadChg();if(ok&&typeof pull==='function'){try{await pull();render();if(tab==='Me')renderMe()}catch(e){}}}
+  catch(e){sync('Réponse impossible : '+(e.message||e),true)}const rr=CHG.find(x=>x.id===id),ro=rr&&ids(rr.new_post).includes('reu')&&reuOf(rr.note);loadChg();if(ok&&typeof pull==='function'){try{await pull();if(ro&&ids(get(rr.day,rr.doc_id)).includes('reu')){setNote(rr.day,rr.doc_id,'reu',ro);save()}render();if(tab==='Me')renderMe()}catch(e){}}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-chok]'),b=e.target.closest('[data-chko]');if(!a&&!b)return;e.stopPropagation();const el=a||b;if(!twoTap(el,a?'Confirmer':'Sûr ?'))return;chgRespond(+(a?a.dataset.chok:b.dataset.chko),!!a)},true);
 function openProp(k,d){prSt={k,d,mode:'rep',pid:''};$('prT').textContent='Proposer une modification · '+DOC(d).name+' · '+fDay(k);
   const cur=get(k,d),pend=CHG.find(r=>r.status==='proposed'&&r.day===k&&r.doc_id===d);
   $('prCur').innerHTML='Actuellement : <b>'+esc(lblv(cur))+'</b>'+(pend?'<br>Une proposition est déjà en attente ('+esc(lblv(pend.new_post))+') : la nouvelle la remplacera.':'');
   $('prPosts').innerHTML=S.posts.filter(p=>!offDay(p,k)).map(p=>`<button type="button" class="tb" data-pp="${esc(p.id)}" aria-pressed="false"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(col(p))};margin-right:6px"></i>${esc(p.code)}</button>`).join('');
-  $('prNote').value='';$('prErr').textContent='';prPaint();$('dProp').showModal()}
+  $('prNote').value='';$('prRn').value='';$('prRa').value='';$('prRb').value='';$('prErr').textContent='';prPaint();$('dProp').showModal()}
+// réunion proposée par le secrétariat : « Réunion « nom » 14:00–16:00 · motif » (lisible aussi dans l'alerte)
+const REUM=/^Réunion(?: « ([^»]{1,40}) »)?(?: (\d{1,2}:\d{2}(?:–\d{1,2}:\d{2})?))?(?: · |$)/;
+function reuOf(note){const m=String(note||'').match(REUM);return m&&(m[1]||m[2])?{...(m[1]?{n:m[1]}:{}),...(m[2]?{t:m[2]}:{})}:null}
+const noteTxt=n=>String(n||'');
 function prVal(){const {k,d,mode,pid}=prSt,cur=get(k,d);if(mode==='clr')return '';if(!pid)return null;return mode==='add'?(combine(cur,pid)||cur):pid}
-function prPaint(){for(const b of $('prMode').children)b.setAttribute('aria-pressed',b.dataset.pm===prSt.mode);$('prPosts').hidden=prSt.mode==='clr';
+function prPaint(){for(const b of $('prMode').children)b.setAttribute('aria-pressed',b.dataset.pm===prSt.mode);$('prPosts').hidden=prSt.mode==='clr';const rq=prSt.mode!=='clr'&&prSt.pid==='reu';$('prReu').hidden=!rq;$('prReu').style.display=rq?'grid':'none';
   for(const b of $('prPosts').children)b.setAttribute('aria-pressed',b.dataset.pp===prSt.pid);const v=prVal();
   $('prNew').textContent=v==null?'Choisissez un poste.':'Proposé : '+lblv(v);$('prSend').disabled=v==null||(v||'')===(get(prSt.k,prSt.d)||'')}
 $('prMode').addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b){prSt.mode=b.dataset.pm;prPaint()}});
-$('prPosts').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(b){prSt.pid=b.dataset.pp;prPaint()}});
+$('prPosts').addEventListener('click',e=>{const b=e.target.closest('[data-pp]');if(b){prSt.pid=b.dataset.pp;if(b.dataset.pp==='reu'&&get(prSt.k,prSt.d))prSt.mode='add';prPaint()}});
+function prNoteVal(){const t=$('prNote').value.trim();if(prSt.mode==='clr'||prSt.pid!=='reu')return t;
+  const n=$('prRn').value.trim().replace(/[«»]/g,'').slice(0,40),a=t2h($('prRa').value),b=t2h($('prRb').value),h=a&&b?a+'–'+b:a||'';
+  if(!n&&!h)return t;return ['Réunion'+(n?' « '+n+' »':'')+(h?' '+h:''),t].filter(Boolean).join(' · ').slice(0,200)}
 $('fProp').onsubmit=async e=>{e.preventDefault();const v=prVal();if(v==null)return;$('prSend').disabled=true;
-  try{const {data,error}=await sb.rpc('propose_change',{p_day:prSt.k,p_doc:prSt.d,p_new:v,p_note:$('prNote').value.trim()});if(error)throw error;
+  try{const {data,error}=await sb.rpc('propose_change',{p_day:prSt.k,p_doc:prSt.d,p_new:v,p_note:prNoteVal()});if(error)throw error;
     $('dProp').close();let msg='Proposition envoyée à '+DOC(prSt.d).name;
     try{const j=await fnCall('chg',true,{id:data});msg+=j.users==null?' (alerte non envoyée : fonction « rappels » pas à jour)':j.sent?' (alerte envoyée)':' (il n\'a pas encore activé les notifications)'}catch(x){}
     sync(msg);loadChg()}
@@ -1931,7 +1939,7 @@ $('fPw').onsubmit=async e=>{e.preventDefault();const a=$('pw1').value;
 $('chPw').onclick=()=>showAuth('',true);
 $('logout').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.30 (30 nov.)';
+const APPV='2027.31 (30 nov.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
