@@ -125,7 +125,8 @@ textarea{min-height:140px;font-family:ui-monospace,monospace;font-size:13px}
 @keyframes lks{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 #lkPad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}#lkPad button{height:72px;border-radius:50%;border:0;background:rgb(255 255 255/.18);color:#fff;font-size:26px;font-weight:600;cursor:pointer}#lkPad button:active{background:rgb(255 255 255/.35)}
 #lkForgot{margin-top:10px;background:none;border:0;color:#fff;text-decoration:underline;font-size:14px;cursor:pointer;opacity:.9}
-.dtag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:8px;border:2px solid var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));white-space:nowrap}.dtag.it{border-color:#d97706;color:#b45309;background:color-mix(in srgb,#f59e0b 14%,var(--card))}
+.dtag{display:inline-block;font-weight:800;padding:1px 9px;border-radius:8px;border:2px solid var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--card));white-space:nowrap}.wfc li .dtag{width:auto;height:auto;border-radius:8px;display:inline-block;place-items:initial;font-size:13px;font-weight:800;padding:1px 8px;background:color-mix(in srgb,var(--blue) 10%,var(--card));color:var(--blue)}.wfc li .dtag.it{background:color-mix(in srgb,#f59e0b 14%,var(--card));color:#b45309}
+.dtag.it{border-color:#d97706;color:#b45309;background:color-mix(in srgb,#f59e0b 14%,var(--card))}
 .dlb.chg{background:color-mix(in srgb,#f59e0b 16%,var(--card))}
 .dlb.fin{background:color-mix(in srgb,#10b981 16%,var(--card))}
 .ctoast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;width:min(460px,calc(100% - 24px));display:flex;gap:10px;align-items:center;background:var(--blue);color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer}
@@ -705,10 +706,10 @@ table.g2{border-collapse:separate;border-spacing:0}
 </header>
 <div class="pal" id="pal" role="toolbar" aria-label="Pinceaux"></div>
 <p class="hint" id="hint"></p>
-<div id="wf"></div>
 <div class="board" id="board"></div>
 <div class="acts edit" style="margin-top:10px"><button class="tb adm" id="autoFill" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Répartir bloc et consultation</button><button class="tb" id="perBtn">Saisir une période (vacances…)</button><button class="tb adm" id="undoFill" hidden>Annuler la répartition</button><span class="note" id="fillMsg"></span></div>
 <p class="ex" id="exLine" hidden>Équipe et planning d'exemple, à remplacer dans Réglages, Équipe.</p>
+<div id="wf" style="margin-top:12px"></div>
 
 <section>
   <h2>Alertes de la période</h2>
@@ -1940,7 +1941,7 @@ $('fChgM').onsubmit=async e=>{e.preventDefault();const t=$('cmIn').value.trim().
   catch(x){$('cmErr').textContent=/comment_change|function/i.test(x.message||'')?'Discussion pas encore activée : l\'administrateur doit exécuter la mise à jour SQL.':(x.message||String(x))}finally{$('cmS').disabled=false}};
 function chgSecList(){const L=CHG.filter(r=>r.created_by===prof?.id).slice(0,8);if(!L.length)return '';
   const st={proposed:'⏳ en attente',accepted:'✅ acceptée',refused:'❌ refusée',cancelled:'annulée',stale:'périmée (planning modifié entre-temps)'};
-  return `<div class="wfc sec"><b>Mes propositions de modification</b><ul style="margin:6px 0 0;padding-left:18px">${L.map(r=>`<li style="margin:6px 0">${whoTag(r.doc_id)} ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → ${esc(lblv(r.new_post))} · <b>${st[r.status]||r.status}</b> <button class="tb" data-chm="${r.id}" style="height:30px">💬${(r.msgs||[]).length?' '+r.msgs.length:''}</button>${r.status==='proposed'?` <button class="tb" data-chx="${r.id}" style="height:30px">Annuler</button>`:''}${cmLast(r)}</li>`).join('')}</ul></div>`}
+  return `<div class="wfc sec"><b>Mes propositions de modification</b><ul style="margin:6px 0 0;padding-left:18px">${L.map(r=>`<li style="margin:6px 0;display:block">${whoTag(r.doc_id)} ${esc(fDay(r.day))} : ${esc(lblv(r.old_post))} → ${esc(lblv(r.new_post))} · <strong style="color:var(--ink)">${st[r.status]||r.status}</strong> <button class="tb" data-chm="${r.id}" style="height:30px">💬${(r.msgs||[]).length?' '+r.msgs.length:''}</button>${r.status==='proposed'?` <button class="tb" data-chx="${r.id}" style="height:30px">Annuler</button>`:''}${cmLast(r)}</li>`).join('')}</ul></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-chx]');if(!b)return;e.stopPropagation();if(!twoTap(b,'Sûr ?'))return;const {error}=await sb.rpc('cancel_change',{p_id:+b.dataset.chx});sync(error?'Annulation impossible : '+error.message:'Proposition annulée',!!error);loadChg()},true);
 function chgLive(){sb.channel('chg').on('postgres_changes',{event:'*',schema:'public',table:'change_requests'},pl=>{const r=pl.new;loadChg().then(()=>{if($('dChgM').open)cmPaint()});
   const lm=r&&pl.eventType==='UPDATE'&&(r.msgs||[]).slice(-1)[0];if(lm&&lm.by!==prof?.id&&Date.now()-Date.parse(lm.at)<6e4&&(r.doc_id===U.me||r.created_by===prof?.id||canAdmin||isSec))sync('💬 '+(lm.name||'')+' : '+lm.t);
@@ -2081,7 +2082,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.44 (30 nov.)';
+const APPV='2027.45 (1er déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
