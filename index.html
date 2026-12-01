@@ -920,6 +920,7 @@ table.g2{border-collapse:separate;border-spacing:0}
   <h2 id="dDayT"></h2>
   <ul class="cv" id="dDayL"></ul>
   <p class="note" id="dDayF"></p>
+  <div id="dClz"></div>
   <div id="dReq" hidden><p class="note" style="margin-bottom:4px"><b>Demande d'intérim</b> (administrateur) : ajoute un poste à pourvoir ce jour-là, que le secrétariat couvrira par un intérimaire.</p>
   <ul class="cv" id="dReqL"></ul>
   <div class="acts" style="margin-top:6px"><select class="in" id="dReqP" style="flex:1;height:44px" aria-label="Poste demandé"></select><button class="tb" id="dReqAdd">Demander</button></div></div>
@@ -1226,6 +1227,16 @@ $('dClose').onclick=()=>$('dCell').close();
 for(const dl of document.querySelectorAll('dialog'))dl.addEventListener('click',e=>{if(e.target===dl)dl.close()});
 
 let reqK=null;
+// fermeture du bloc sur un jour : institutionnelle, ou faute de personnel disponible (le bloc n'est alors ni tiré ni signalé à pourvoir)
+const CLZK={inst:'Fermeture institutionnelle',staff:'Bloc fermé : personne disponible'};
+function clzOf(k){return (S.closures||[]).find(c=>c.r==='bloc'&&c.from<=k&&k<=(c.to||c.from))}
+function renderClz(k){const c=clzOf(k),adm=canAdmin&&!isSec,we=isWE(k);let h='';
+  if(c){const one=c.from===(c.to||c.from);h=`<p class="note clzn"><b>🔒 ${esc(c.why||'Bloc fermé')}</b>${one?'':' (du '+esc(fDay(c.from))+' au '+esc(fDay(c.to))+', réglable dans Réglages › Bloc)'}</p>`+(adm&&one?`<div class="acts" style="margin:4px 0 8px"><button class="tb" data-clzx="${k}">Rouvrir le bloc ce jour</button></div>`:'')}
+  else if(adm&&!we)h=`<p class="note" style="margin-bottom:4px"><b>Fermer le bloc ce jour</b> (administrateur) : plus de poste de bloc à pourvoir ni tiré ce jour-là.</p><div class="acts" style="margin:0 0 8px"><button class="tb" data-clz="inst">🏛 Fermeture institutionnelle</button><button class="tb" data-clz="staff">🚫 Bloc fermé (personne disponible)</button></div>`;
+  $('dClz').innerHTML=h}
+$('dClz').addEventListener('click',e=>{const a=e.target.closest('[data-clz]'),x=e.target.closest('[data-clzx]');const k=reqK;if(!k||!canAdmin)return;
+  if(a){S.closures=S.closures||[];S.closures.push({r:'bloc',from:k,to:k,why:CLZK[a.dataset.clz],kind:a.dataset.clz});save();render();if(typeof renderRooms==='function')try{renderRooms()}catch(_){}renderClz(k);openDay(k);sync(CLZK[a.dataset.clz]+' le '+fDay(k));return}
+  if(x){if(!twoTap(x,'Confirmer'))return;S.closures=(S.closures||[]).filter(c=>!(c.r==='bloc'&&c.from===k&&(c.to||c.from)===k));save();render();try{renderRooms()}catch(_){}openDay(k);sync('Bloc rouvert le '+fDay(k))}});
 function renderReq(k){reqK=k;const box=$('dReq');box.hidden=!(canAdmin&&!isSec);if(box.hidden)return;
   const r=(S.req||{})[k]||{};
   $('dReqL').innerHTML=Object.entries(r).filter(([,n])=>n>0).map(([pid,n])=>`<li><i style="background:${esc(col(P(pid)||{}))}"></i><span>${esc(P(pid)?.label||pid)} : ${n} intérimaire${n>1?'s':''} demandé${n>1?'s':''}</span><button class="tb" data-reqdel="${esc(pid)}" aria-label="Retirer une demande">Retirer</button></li>`).join('')||'<li style="display:block">Aucune demande ce jour-là.</li>';
@@ -1238,7 +1249,7 @@ function openDay(k){
   $('dDayL').innerHTML=coverage(k).map(c=>`<li><i style="background:${esc(col(c.p))}"></i><span>${esc(c.p.label)} : ${c.who.map(w=>esc(w.name)).join(', ')||'—'}</span><span class="${gap(c)?'ko':''}">${c.who.length}${c.need?'/'+c.need:''}</span></li>`).join('');
   const free=S.docs.filter(d=>!get(k,d.id));
   $('dDayF').textContent=free.length?'Non affectés : '+free.map(d=>d.name).join(', '):'Toute l\'équipe est affectée.';
-  renderReq(k);if(!$('dDay').open)$('dDay').showModal();
+  renderReq(k);renderClz(k);if(!$('dDay').open)$('dDay').showModal();
   if(sb&&prof){$('dDayH').innerHTML='<li>Chargement…</li>';
     sb.from('assignment_log').select('*').eq('day',k).order('changed_at',{ascending:false}).limit(20).then(({data,error})=>{
       const code=v=>v?ids(v).map(id=>P(id)?.code||id).join('+'):'vide';
@@ -1267,7 +1278,7 @@ const openRooms=()=>(S.rooms||[]).filter(r=>r.on).map(r=>r.name);
 const closedOn=(k,r)=>(S.closures||[]).some(c=>c.from<=k&&k<=(c.to||c.from)&&(c.r==='bloc'||c.r===r));
 const roomsOn=k=>(S.rooms||[]).filter(r=>r.on&&!closedOn(k,r.id)).map(r=>r.name);
 const blocClosed=k=>(S.rooms||[]).some(r=>r.on)?!roomsOn(k).length:closedOn(k,'bloc');
-const closedTxt=k=>{if(blocClosed(k))return 'Bloc fermé';const n=(S.rooms||[]).filter(r=>r.on&&closedOn(k,r.id)).length;return n?n+' salle'+(n>1?'s':'')+' fermée'+(n>1?'s':''):''};
+const closedTxt=k=>{if(blocClosed(k)){const c=(S.closures||[]).find(c=>c.r==='bloc'&&c.from<=k&&k<=(c.to||c.from));return c&&c.why?c.why:'Bloc fermé'}const n=(S.rooms||[]).filter(r=>r.on&&closedOn(k,r.id)).length;return n?n+' salle'+(n>1?'s':'')+' fermée'+(n>1?'s':''):''};
 const roomsOf=(p,k)=>p&&BLOC()&&p.id===BLOC().id?(k?roomsOn(k):openRooms()):[];
 function renderCl(){
   $('clR').innerHTML='<option value="bloc">Bloc entier</option>'+(S.rooms||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
@@ -2082,7 +2093,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.45 (1er déc.)';
+const APPV='2027.46 (1er déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
