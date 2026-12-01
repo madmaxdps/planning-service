@@ -1230,11 +1230,16 @@ let reqK=null;
 // fermeture du bloc sur un jour : institutionnelle, ou faute de personnel disponible (le bloc n'est alors ni tiré ni signalé à pourvoir)
 const CLZK={inst:'Fermeture institutionnelle',staff:'Bloc fermé : personne disponible'};
 function clzOf(k){return (S.closures||[]).find(c=>c.r==='bloc'&&c.from<=k&&k<=(c.to||c.from))}
-function renderClz(k){const c=clzOf(k),adm=canAdmin&&!isSec,we=isWE(k);let h='';
+function renderClz(k){const c=clzOf(k),adm=canAdmin||isSec,we=isWE(k);let h='';
   if(c){const one=c.from===(c.to||c.from);h=`<p class="note clzn"><b>🔒 ${esc(c.why||'Bloc fermé')}</b>${one?'':' (du '+esc(fDay(c.from))+' au '+esc(fDay(c.to))+', réglable dans Réglages › Bloc)'}</p>`+(adm&&one?`<div class="acts" style="margin:4px 0 8px"><button class="tb" data-clzx="${k}">Rouvrir le bloc ce jour</button></div>`:'')}
-  else if(adm&&!we)h=`<p class="note" style="margin-bottom:4px"><b>Fermer le bloc ce jour</b> (administrateur) : plus de poste de bloc à pourvoir ni tiré ce jour-là.</p><div class="acts" style="margin:0 0 8px"><button class="tb" data-clz="inst">🏛 Fermeture institutionnelle</button><button class="tb" data-clz="staff">🚫 Bloc fermé (personne disponible)</button></div>`;
+  else if(adm&&!we)h=`<p class="note" style="margin-bottom:4px"><b>Fermer le bloc ce jour</b> : plus de poste de bloc à pourvoir ni tiré ce jour-là.</p><div class="acts" style="margin:0 0 8px"><button class="tb" data-clz="inst">🏛 Fermeture institutionnelle</button><button class="tb" data-clz="staff">🚫 Bloc fermé (personne disponible)</button></div>`;
   $('dClz').innerHTML=h}
-$('dClz').addEventListener('click',e=>{const a=e.target.closest('[data-clz]'),x=e.target.closest('[data-clzx]');const k=reqK;if(!k||!canAdmin)return;
+$('dClz').addEventListener('click',async e=>{const a=e.target.closest('[data-clz]'),x=e.target.closest('[data-clzx]');const k=reqK;if(!k||!(canAdmin||isSec))return;
+  if(isSec&&!canAdmin){const kind=a?a.dataset.clz:'';if(!a&&!x)return;if(x&&!twoTap(x,'Confirmer'))return;const bt=a||x;bt.disabled=true;
+    try{const {error}=await sb.rpc('set_bloc_closure',{p_day:k,p_kind:kind});if(error)throw error;
+      S.closures=(S.closures||[]).filter(c=>!(c.r==='bloc'&&c.from===k&&(c.to||c.from)===k));if(kind)S.closures.push({r:'bloc',from:k,to:k,why:CLZK[kind],kind});
+      ls(KEY+'-cache',{S,U});render();try{renderRooms()}catch(_){}openDay(k);sync(kind?CLZK[kind]+' le '+fDay(k):'Bloc rouvert le '+fDay(k))}
+    catch(err){bt.disabled=false;sync('Impossible : '+(/set_bloc_closure|function/i.test(err.message||'')?'mise à jour du serveur à faire par l\'administrateur':err.message),true)}return}
   if(a){S.closures=S.closures||[];S.closures.push({r:'bloc',from:k,to:k,why:CLZK[a.dataset.clz],kind:a.dataset.clz});save();render();if(typeof renderRooms==='function')try{renderRooms()}catch(_){}renderClz(k);openDay(k);sync(CLZK[a.dataset.clz]+' le '+fDay(k));return}
   if(x){if(!twoTap(x,'Confirmer'))return;S.closures=(S.closures||[]).filter(c=>!(c.r==='bloc'&&c.from===k&&(c.to||c.from)===k));save();render();try{renderRooms()}catch(_){}openDay(k);sync('Bloc rouvert le '+fDay(k))}});
 function renderReq(k){reqK=k;const box=$('dReq');box.hidden=!(canAdmin&&!isSec);if(box.hidden)return;
@@ -1894,7 +1899,7 @@ async function afterLogin(){
    })
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'service_state'},pl=>{
      if(pl.new.updated_by===prof.id&&Date.parse(pl.new.updated_at)===Date.parse(lastAt))return;
-     const plan=S.plan;S=norm(Object.assign({},pl.new.data,{plan,notes:S.notes}));lastAt=pl.new.updated_at;baseCfg=cfgOf(S);ls(KEY+'-cache',{S,U});renderEditors();render();sync('Réglages mis à jour par l\'administrateur');
+     const plan=S.plan;S=norm(Object.assign({},pl.new.data,{plan,notes:S.notes}));lastAt=pl.new.updated_at;baseCfg=cfgOf(S);ls(KEY+'-cache',{S,U});renderEditors();render();sync('Réglages du service mis à jour');
    }).subscribe();
 }
 // --- Modifications proposées par le secrétariat ---
@@ -2093,7 +2098,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.46 (1er déc.)';
+const APPV='2027.47 (1er déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
