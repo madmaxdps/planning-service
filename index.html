@@ -656,6 +656,11 @@ table.g2{border-collapse:separate;border-spacing:0}
 .wfc li.ok{color:var(--ink)}.wfc li.ok span{background:var(--ok);color:#fff}.wfc li em{color:var(--ok);font-style:normal;font-weight:600}
 .wfc .acts{margin:8px 0 0}.wfc p{margin:0;color:var(--mut)}.wfc.sec{box-shadow:inset 4px 0 0 #f59e0b,var(--shadow)}
 .clznote{margin:2px 0 6px;font-weight:600;color:var(--ink,#123)}.clzed{display:flex;gap:8px;margin:6px 0 2px}.clzed .in{flex:1;height:42px;min-width:0}
+.alb{box-shadow:inset 4px 0 0 #d9822b,var(--shadow)}.alb textarea{width:100%;min-height:64px;border:1px solid var(--line,#cfe0e6);border-radius:12px;padding:8px 10px;font:inherit;color:var(--ink,#123);background:var(--card,#fff);resize:vertical}
+.alb .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.alb .row2 input{height:40px;width:auto}
+.alb ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.wfc.alb li{display:block;background:var(--soft,#eef5f7);border-radius:12px;padding:8px 10px;color:var(--ink,#123)}
+.alb li.done{opacity:.6}.alb li .m{font-weight:600;white-space:pre-wrap;word-break:break-word}.alb li small{display:block;color:var(--mut,#567);margin-top:3px}.alb li .acts{margin-top:6px}
+.alday{margin:6px 0;padding:6px 10px;border-radius:10px;background:#fdf0e3;color:#7a4a12;font-size:14px}
 </style>
 </head>
 <body>
@@ -710,6 +715,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 <div class="board" id="board"></div>
 <div class="acts edit" style="margin-top:10px"><button class="tb adm" id="autoFill" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Répartir bloc et consultation</button><button class="tb" id="perBtn">Saisir une période (vacances…)</button><button class="tb adm" id="undoFill" hidden>Annuler la répartition</button><span class="note" id="fillMsg"></span></div>
 <p class="ex" id="exLine" hidden>Équipe et planning d'exemple, à remplacer dans Réglages, Équipe.</p>
+<div id="alBox" hidden></div>
 <div id="wf" style="margin-top:12px"></div>
 
 <section>
@@ -1235,6 +1241,7 @@ function clzOf(k){return (S.closures||[]).find(c=>c.r==='bloc'&&c.from<=k&&k<=(c
 function renderClz(k){const c=clzOf(k),adm=canAdmin||isSec,we=isWE(k);let h='';
   if(c){const one=c.from===(c.to||c.from);h=`<p class="note clzn"><b>🔒 ${esc(c.why||'Bloc fermé')}</b>${one?'':' (du '+esc(fDay(c.from))+' au '+esc(fDay(c.to))+', réglable dans Réglages › Bloc)'}</p>`+(c.note?`<p class="clznote">📍 ${esc(c.note)}</p>`:'')+(adm&&one?`<div class="clzed"><input class="in" id="clzNote" maxlength="140" autocomplete="off" placeholder="${c.kind==='inst'?'Note : où le bloc est déporté (lieu, salle…)':'Note (facultatif)'}" value="${esc(c.note||'')}"><button class="tb" data-clzn="${k}">${c.note?'Modifier':'Ajouter'} la note</button></div><div class="acts" style="margin:4px 0 8px"><button class="tb" data-clzx="${k}">Rouvrir le bloc ce jour</button></div>`:'')}
   else if(adm&&!we)h=`<p class="note" style="margin-bottom:4px"><b>Fermer le bloc ce jour</b> : plus de poste de bloc à pourvoir ni tiré ce jour-là.</p><div class="acts" style="margin:0 0 8px"><button class="tb" data-clz="inst">🏛 Fermeture institutionnelle</button><button class="tb" data-clz="staff">🚫 Bloc fermé (personne disponible)</button></div>`;
+  if(alOK()&&ALS)for(const a of ALS.filter(a=>a.day===k&&a.status==='open'))h+=`<p class="alday">⚠️ <b>Alerte du chef de service :</b> ${esc(a.msg)}</p>`;
   $('dClz').innerHTML=h}
 $('dClz').addEventListener('click',async e=>{const a=e.target.closest('[data-clz]'),x=e.target.closest('[data-clzx]'),nb=e.target.closest('[data-clzn]');const k=reqK;if(!k||!(canAdmin||isSec))return;
   if(nb){const v=$('clzNote').value.trim().slice(0,140),c=clzOf(k);if(!c)return;
@@ -1249,6 +1256,24 @@ $('dClz').addEventListener('click',async e=>{const a=e.target.closest('[data-clz
     catch(err){bt.disabled=false;sync('Impossible : '+(/set_bloc_closure|function/i.test(err.message||'')?'mise à jour du serveur à faire par l\'administrateur':err.message),true)}return}
   if(a){S.closures=S.closures||[];S.closures.push({r:'bloc',from:k,to:k,why:CLZK[a.dataset.clz],kind:a.dataset.clz});save();render();if(typeof renderRooms==='function')try{renderRooms()}catch(_){}renderClz(k);openDay(k);sync(CLZK[a.dataset.clz]+' le '+fDay(k));return}
   if(x){if(!twoTap(x,'Confirmer'))return;S.closures=(S.closures||[]).filter(c=>!(c.r==='bloc'&&c.from===k&&(c.to||c.from)===k));save();render();try{renderRooms()}catch(_){}openDay(k);sync('Bloc rouvert le '+fDay(k))}});
+// alertes du chef de service vers le référent (admin)
+let ALS=[];const alOK=()=>!!sb&&(canAdmin||isChief);
+async function loadAl(){if(!alOK())return;const {data,error}=await sb.from('alerts').select('*').order('created_at',{ascending:false}).limit(60);if(error){ALS=null;renderAl();return}ALS=data||[];renderAl()}
+function renderAl(){const el=$('alBox');if(!el)return;if(!alOK()){el.hidden=true;return}el.hidden=false;
+  if(ALS===null){el.innerHTML=`<div class="wfc alb"><b>Alertes ${isChief?'au référent':'du chef de service'}</b><p class="note">Fonction en attente de la mise à jour du serveur par l'administrateur.</p></div>`;return}
+  const open=ALS.filter(a=>a.status==='open'),old=ALS.filter(a=>a.status!=='open').slice(0,10);
+  const li=a=>`<li class="${a.status==='open'?'':'done'}"><div class="m">${a.status==='open'?'⚠️ ':'✓ '}${a.day?'<span class="dtag">'+esc(fDay(a.day))+'</span> ':''}${esc(a.msg)}</div><small>${esc(a.by_name||'Chef de service')} · ${esc(new Date(a.created_at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}${a.status==='done'?' · traitée'+(a.done_name?' par '+esc(a.done_name):'')+(a.done_at?' le '+esc(new Date(a.done_at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})):''):' · en attente'}</small>
+    <div class="acts">${canAdmin?`<button class="tb" data-ald="${a.id}" data-v="${a.status==='open'?1:0}">${a.status==='open'?'Marquer traitée':'Rouvrir'}</button>`:''}${(canAdmin||(a.status==='open'&&a.created_by===prof?.id))?`<button class="tb" data-alx="${a.id}">Supprimer</button>`:''}</div></li>`;
+  el.innerHTML=`<div class="wfc alb" id="alertes"><b>${isChief?'Alertes au référent':'Alertes du chef de service'}${open.length?' · '+open.length+' en attente':''}</b>
+  ${isChief?`<textarea id="alMsg" maxlength="300" placeholder="Ex. TTA dépassé pour un collègue, intérimaires non placés, salle sans anesthésiste…"></textarea><div class="row2"><label class="note" for="alDay" style="margin:0">Jour concerné (facultatif)</label><input class="in" type="date" id="alDay"><button class="tb" id="alGo" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Envoyer au référent</button></div>`:''}
+  ${open.length||old.length?`<ul>${open.map(li).join('')}${old.map(li).join('')}</ul>`:`<p class="note" style="margin:6px 0 0">Aucune alerte.</p>`}</div>`}
+$('alBox').addEventListener('click',async e=>{const go=e.target.closest('#alGo'),dn=e.target.closest('[data-ald]'),dx=e.target.closest('[data-alx]');
+  try{if(go){const m=$('alMsg').value.trim();if(!m){sync('Écrivez votre alerte',true);return}go.disabled=true;const {data,error}=await sb.rpc('create_alert',{p_day:$('alDay').value||null,p_msg:m});if(error)throw error;
+      let pushed=false;try{const r=await fnCall('alert',true,{id:data});pushed=!!r}catch(_){}sync('Alerte envoyée au référent');await loadAl();return}
+    if(dn){dn.disabled=true;const {error}=await sb.rpc('set_alert_done',{p_id:+dn.dataset.ald,p_done:dn.dataset.v==='1'});if(error)throw error;if(dn.dataset.v==='1')fnCall('alert',true,{id:+dn.dataset.ald}).catch(()=>{});sync(dn.dataset.v==='1'?'Alerte marquée traitée':'Alerte rouverte');await loadAl();return}
+    if(dx){if(!twoTap(dx,'Confirmer'))return;const {error}=await sb.rpc('delete_alert',{p_id:+dx.dataset.alx});if(error)throw error;sync('Alerte supprimée');await loadAl()}}
+  catch(err){if(go)go.disabled=false;sync('Impossible : '+(/alert|function/i.test(err.message||'')?'mise à jour du serveur à faire par l\'administrateur':err.message),true)}});
+function alLive(){if(!alOK())return;sb.channel('alerts').on('postgres_changes',{event:'*',schema:'public',table:'alerts'},()=>loadAl()).subscribe()}
 function renderReq(k){reqK=k;const box=$('dReq');box.hidden=!(canAdmin&&!isSec);if(box.hidden)return;
   const r=(S.req||{})[k]||{};
   $('dReqL').innerHTML=Object.entries(r).filter(([,n])=>n>0).map(([pid,n])=>`<li><i style="background:${esc(col(P(pid)||{}))}"></i><span>${esc(P(pid)?.label||pid)} : ${n} intérimaire${n>1?'s':''} demandé${n>1?'s':''}</span><button class="tb" data-reqdel="${esc(pid)}" aria-label="Retirer une demande">Retirer</button></li>`).join('')||'<li style="display:block">Aucune demande ce jour-là.</li>';
@@ -1895,7 +1920,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);isChief=p.role==='chief';canEdit=!isChief;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec&&!isChief)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();lkStart();clearNotifs();presence();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
+  await pull();startApp();lkStart();clearNotifs();presence();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();loadAl();alLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#alertes'){history.replaceState(null,'',location.pathname);showTab('Team');setTimeout(()=>$('alBox').scrollIntoView({block:'center'}),400)}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -2105,7 +2130,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.50 (2 déc.)';
+const APPV='2027.51 (2 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
