@@ -662,6 +662,12 @@ table.g2{border-collapse:separate;border-spacing:0}
 .alb li.done{opacity:.6}.alb li .m{font-weight:600;white-space:pre-wrap;word-break:break-word}.alb li small{display:block;color:var(--mut,#567);margin-top:3px}.alb li .acts{margin-top:6px}
 .alday{margin:6px 0;padding:6px 10px;border-radius:10px;background:#fdf0e3;color:#7a4a12;font-size:14px}
 .seg:not(header .seg) button[aria-pressed=true]{background:var(--blue);color:#fff;box-shadow:0 2px 6px rgb(0 0 0/.15)}.seg:not(header .seg) button[aria-pressed=false]{color:var(--ink)}
+.stp{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.stp.prov{background:#fdebd3;color:#8a4b0a;border:1.5px dashed #e08a2e}.stp.def{background:#dcf3e6;color:#16613a}
+#stBar{margin:8px 0 2px}#stBar .stn{display:block;color:var(--mut);font-size:12.5px;margin:-2px 0 4px}
+.board.prov{box-shadow:inset 0 0 0 2px #e08a2e,var(--shadow);background-image:repeating-linear-gradient(135deg,rgb(224 138 46/.05) 0 12px,transparent 12px 24px)}
+#mSt .stp{font-size:11px;padding:2px 8px;margin:4px 0 0;vertical-align:middle}
+.itag.ntag{background:#efe2f7;color:#6b2f8a}
 </style>
 </head>
 <body>
@@ -688,7 +694,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 <div class="tab" id="tabMe">
   <div class="mehead">
     <button class="ib" id="mPrev" aria-label="Mois précédent">‹</button>
-    <div class="mt"><h1 id="mTitle">Mon planning</h1><button class="who" id="mWho"></button></div>
+    <div class="mt"><h1 id="mTitle">Mon planning</h1><span id="mSt"></span><button class="who" id="mWho"></button></div>
     <button class="ib" id="mNext" aria-label="Mois suivant">›</button>
   </div>
   <div class="seg mseg" id="mView"><button data-v="w" aria-pressed="true">Semaine</button><button data-v="m" aria-pressed="false">Mois</button></div>
@@ -713,6 +719,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 </header>
 <div class="pal" id="pal" role="toolbar" aria-label="Pinceaux"></div>
 <p class="hint" id="hint"></p>
+<div id="stBar"></div>
 <div class="board" id="board"></div>
 <div class="acts edit" style="margin-top:10px"><button class="tb adm" id="autoFill" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Répartir bloc et consultation</button><button class="tb" id="perBtn">Saisir une période (vacances…)</button><button class="tb adm" id="undoFill" hidden>Annuler la répartition</button><span class="note" id="fillMsg"></span></div>
 <p class="ex" id="exLine" hidden>Équipe et planning d'exemple, à remplacer dans Réglages, Équipe.</p>
@@ -972,6 +979,7 @@ const DEF_POSTS=[
  {id:'ca',code:'CA',label:'Congés',color:'#3f9b6b',cat:'absence',h:0,nw:0,ne:0},
  {id:'cet',code:'CET',label:'Compte épargne-temps',color:'#2f8a8f',cat:'absence',h:0,nw:0,ne:0},
  {id:'jf',code:'JF',label:'Jour férié récupéré',color:'#6b8e4e',cat:'absence',h:0,nw:0,ne:0},
+ {id:'fu',code:'FU',label:'Formation universitaire (internes)',color:'#b07cc6',cat:'absence',h:0,nw:0,ne:0},
  {id:'for',code:'FOR',label:'Formation / DPC',color:'#9a8fd6',cat:'absence',h:7,nw:0,ne:0},
  {id:'rec',code:'REC',label:'Récup / RTT',color:'#a9cdb8',cat:'repos',h:0,nw:0,ne:0}
 ];
@@ -1002,7 +1010,7 @@ const norm=x=>{x=x&&typeof x==='object'?x:{};if(!Array.isArray(x.docs))x.docs=[]
   if(!x.v5){if(!x.posts.some(p=>p.id==='reu'))x.posts.push({id:'reu',code:'RÉU',label:'Réunion',color:'#5b6f78',cat:'travail',h:0,nw:0,ne:0,auto:false});x.v5=true}
   if(!x.v4){for(const p of x.posts)if(p.id==='rs'&&p.code==='RS')p.code='RQ';x.v4=true}
   if(!x.v3){for(const p of x.posts)if(p.id==='sspi'){p.auto=false;p.nw=0}x.v3=true}
-  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.vjf){if(!x.posts.some(p=>p.id==='jf')){const i=x.posts.findIndex(p=>p.id==='cet');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'jf',code:'JF',label:'Jour férié récupéré',color:'#6b8e4e',cat:'absence',h:0,nw:0,ne:0})}x.vjf=true}if(!x.vcet){if(!x.posts.some(p=>p.id==='cet')){const i=x.posts.findIndex(p=>p.id==='ca');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'cet',code:'CET',label:'Compte épargne-temps',color:'#2f8a8f',cat:'absence',h:0,nw:0,ne:0})}x.vcet=true}if(!x.vcs2){if(!x.posts.some(p=>p.id==='cs2')){const i=x.posts.findIndex(p=>p.id==='cs');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'cs2',code:'CS½',label:'Consultation demi-journée',color:'#9b8fd9',cat:'travail',h:4,t:'8:30–12:30',nw:0,ne:0,auto:true})}x.vcs2=true}if(!x.vsspi){const p=x.posts.find(p=>p.id==='sspi');if(p){if(!p.t||p.t==='8:00–19:00')p.t='8:30–18:30';if(+p.h===11)p.h=10}x.vsspi=true}if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!x.req||typeof x.req!=='object')x.req={};if(!x.final||typeof x.final!=='object')x.final={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:30–18:30',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
+  for(const p of x.posts)if(p.auto===undefined)p.auto=p.cat==='travail'&&(+p.nw||0)>0&&p.id!=='divld';if(!x.vfu){if(!x.posts.some(p=>p.id==='fu')){const i=x.posts.findIndex(p=>p.id==='for');x.posts.splice(i<0?x.posts.length:i,0,{id:'fu',code:'FU',label:'Formation universitaire (internes)',color:'#b07cc6',cat:'absence',h:0,nw:0,ne:0})}x.vfu=true}if(!x.vjf){if(!x.posts.some(p=>p.id==='jf')){const i=x.posts.findIndex(p=>p.id==='cet');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'jf',code:'JF',label:'Jour férié récupéré',color:'#6b8e4e',cat:'absence',h:0,nw:0,ne:0})}x.vjf=true}if(!x.vcet){if(!x.posts.some(p=>p.id==='cet')){const i=x.posts.findIndex(p=>p.id==='ca');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'cet',code:'CET',label:'Compte épargne-temps',color:'#2f8a8f',cat:'absence',h:0,nw:0,ne:0})}x.vcet=true}if(!x.vcs2){if(!x.posts.some(p=>p.id==='cs2')){const i=x.posts.findIndex(p=>p.id==='cs');x.posts.splice(i<0?x.posts.length:i+1,0,{id:'cs2',code:'CS½',label:'Consultation demi-journée',color:'#9b8fd9',cat:'travail',h:4,t:'8:30–12:30',nw:0,ne:0,auto:true})}x.vcs2=true}if(!x.vsspi){const p=x.posts.find(p=>p.id==='sspi');if(p){if(!p.t||p.t==='8:00–19:00')p.t='8:30–18:30';if(+p.h===11)p.h=10}x.vsspi=true}if(!x.v13){const t=x.posts.find(p=>p.id==='tnc');if(t){if(+t.h===11)t.h=8;if(t.t==='8:00–19:00')t.t='9:00–17:00'}x.v13=true}if(!x.v12){const c=x.posts.find(p=>p.id==='cs');if(c&&!Array.isArray(c.days))c.days=[2,3,4];x.v12=true}if(!x.v10){const b=x.posts.find(p=>p.id==='b1');if(b&&b.code==='B1'){b.code='BLOC';b.label='Bloc opératoire'}const used=new Set();for(const day of Object.values(x.plan))for(const v of Object.values(day||{}))for(const t of String(v||'').split('+'))used.add(t);x.posts=x.posts.filter(p=>!((p.id==='b2'&&p.code==='B2'||p.id==='b3'&&p.code==='B3')&&!used.has(p.id)));x.v10=true}if(!Array.isArray(x.closures))x.closures=[];if(!['A','B','C','-'].includes(x.zone))x.zone='A';if(!x.dl||typeof x.dl!=='object')x.dl={};if(!x.sent||typeof x.sent!=='object')x.sent={};if(!x.req||typeof x.req!=='object')x.req={};if(!x.final||typeof x.final!=='object')x.final={};if(!Array.isArray(x.rooms)||(!x.v11&&x.rooms.map(r=>r.id).join()==='endo,oph,pneu,orth,s5'))x.rooms=clone(DEF_ROOMS);x.v11=true;if(!x.v9){const T={b1:'7:30–18:30',b2:'7:30–18:30',b3:'7:30–18:30',sspi:'8:30–18:30',divld:'8:00–19:00',tnc:'9:00–17:00',cs:'8:30–16:30',for:'9:00–17:00',gm:'8:30–8:30',gu:'8:30–8:30'};for(const p of x.posts){if(p.t==null)p.t=T[p.id]||(p.cat==='garde'?'8:30–8:30':'');if(p.cat==='garde'&&p.tn==null)p.tn='18:30–8:30'}x.v9=true}if(!x.v14){for(const p of x.posts){if(p.id==='b1'&&p.t==='8:00–19:00')p.t='7:30–18:30';if(p.id==='cs'&&p.t==='9:00–17:00')p.t='8:30–16:30'}x.v14=true}if(!/^\d{4}-\d{2}-\d{2}$/.test(x.start||''))x.start='2027-01-01';if(x.dl)for(const ym of Object.keys(x.dl))if(ym<x.start.slice(0,7))delete x.dl[ym];if(x.minH==null)x.minH=42;if(x.dayH==null)x.dayH=11;return x};
 const ls=(k,v)=>{try{if(v===undefined){const r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){mem=false;return null}};
 let isSec=false,isChief=false,S,U,mem=true,canEdit=true,canAdmin=true,sb=null,prof=null,lastAt=null,pushT=null,prefT=null,base={},baseCfg='';
 const cfgOf=x=>JSON.stringify({docs:x.docs,posts:x.posts,rooms:x.rooms,closures:x.closures,zone:x.zone,dl:x.dl,sent:x.sent,final:x.final,req:x.req,start:x.start,minH:x.minH,dayH:x.dayH,autoRS:x.autoRS});
@@ -1097,7 +1105,7 @@ function range(){
 const gap=c=>c.need>c.who.length&&(c.p.auto||c.rq)?c.need-c.who.length:0;
 function coverage(k){
   const we=isWE(k),out=[];
-  for(const p of S.posts){const rq=+((S.req||{})[k]||{})[p.id]||0,need=needOf(p,k)+rq;const who=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id));if(need||who.length)out.push({p,need,who,rq})}
+  for(const p of S.posts){const rq=+((S.req||{})[k]||{})[p.id]||0,need=needOf(p,k)+rq;const who=S.docs.filter(d=>!d.intern&&ids(get(k,d.id)).includes(p.id));if(need||who.length)out.push({p,need,who,rq})}
   return out;
 }
 const pctOf=id=>{const p=+(DOC(id)?.pct);return p>0&&p<=100?p/100:1};
@@ -1114,13 +1122,17 @@ function warnsFor(k,d){
   const w=[];if(!get(k,d))return w;
   if(BLOC()&&ids(get(k,d)).includes(BLOC().id)&&blocClosed(k))w.push('bloc fermé ce jour (fermeture institutionnelle)');
   if(has(addD(k,-1),d,'garde')&&(has(k,d,'travail')||has(k,d,'garde')))w.push('poste le lendemain d\'une garde');
-  if(!isWE(k)&&has(k,d,'garde')&&!has(k,d,'travail')&&!has(k,d,'absence')&&!DOC(d)?.tmp)w.push('garde de nuit sans activité de journée : ajouter un bloc ou une consultation');
+  if(!isWE(k)&&has(k,d,'garde')&&!has(k,d,'travail')&&!has(k,d,'absence')&&!DOC(d)?.tmp&&!DOC(d)?.intern)w.push('garde de nuit sans activité de journée : ajouter un bloc ou une consultation');
   if(ids(get(k,d)).some(x=>P(x)&&/^off$/i.test(P(x).code))){const wh=weekH(monOf(k),d);if(wh.h<wh.target)w.push(`plage OFF posée alors que la semaine n'atteint que ${wh.h} h sur ${wh.target} h`)}
   return w;
 }
 
+// statut du mois : provisoire tant que le planning définitif n'est pas publié (il reste modifiable ensuite)
+const stOf=ym=>S.start&&ym<S.start.slice(0,7)?'':(S.final||{})[ym]?'def':'prov';
+function stHtml(yms,many){return [...new Set(yms)].map(ym=>{const t=stOf(ym);if(!t)return '';const lab=ymLab(ym);return t==='def'?`<span class="stp def">✅ Définitif${many?' · '+esc(lab):''}</span>`:`<span class="stp prov">⏳ Provisoire${many?' · '+esc(lab):''}</span>`}).join('')}
 function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}catch(e){}
   const days=range(),d0=D(days[0]),d1=D(days[days.length-1]);
+  {const yms=[...new Set(days.map(k=>k.slice(0,7)))],pv=yms.some(y=>stOf(y)==='prov');$('stBar').innerHTML=stHtml(yms,yms.length>1)+(pv?'<small class="stn">Planning non encore publié comme définitif : il peut encore changer.</small>':'');$('board').classList.toggle('prov',pv)}
   $('title').innerHTML=mode==='w'?`Semaine du ${d0.getDate()} ${MO[d0.getMonth()]}<small>au ${d1.getDate()} ${MO[d1.getMonth()]} ${d1.getFullYear()}</small>`:`${MO[d0.getMonth()][0].toUpperCase()+MO[d0.getMonth()].slice(1)} ${d0.getFullYear()}<small>${S.docs.length} médecins</small>`;
   $('pal').innerHTML=S.posts.filter(allowed).map(p=>`<button class="chip" data-b="${esc(p.id)}" aria-pressed="${brush===p.id}"><i style="background:${esc(col(p))}"></i>${esc(p.code)}</button>`).join('')+`<button class="chip" data-b="x" aria-pressed="${brush==='x'}">Gomme</button>`;
   $('hint').textContent=isChief?'Chef de service : consultation du planning de toute l\'équipe. Touchez une date pour voir qui est où.':!canEdit?'Lecture seule : touchez une date pour voir qui est où. Seul l\'administrateur modifie le planning.':!mem?'Stockage indisponible ici : les saisies seront perdues à la fermeture.':brush?(brush==='x'?'Gomme : touchez les cases à vider. Retouchez « Gomme » pour arrêter.':'Pinceau '+P(brush).label+' : touchez les cases à remplir.'):'Touchez une case pour affecter un poste, une date pour voir la couverture, ou choisissez un pinceau.';
@@ -1133,7 +1145,7 @@ function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}ca
   }
   h+='</tr></thead><tbody>';
   for(const doc of S.docs){
-    h+=`<tr class="${doc.id===U.me?'me':''}"><td class="nm"><div class="nmw"><span class="av" style="background:${av(doc.name)}">${esc(ini(doc.name))}</span><span class="nt"><span class="nn">${esc(doc.name)}${doc.tmp?' <small class="itag">intérim</small>':''}</span>${mode==='w'?(()=>{const w=weekH(days[0],doc.id);return `<span class="hp ${w.any?(w.h<w.target?'lo':'ok'):''}">${w.any?w.h+' h':'—'}</span>`})():''}</span></div></td>`;
+    h+=`<tr class="${doc.id===U.me?'me':''}"><td class="nm"><div class="nmw"><span class="av" style="background:${av(doc.name)}">${esc(ini(doc.name))}</span><span class="nt"><span class="nn">${esc(doc.name)}${doc.tmp?' <small class="itag">intérim</small>':''}${doc.intern?' <small class="itag ntag">interne</small>':''}</span>${mode==='w'?(()=>{const w=weekH(days[0],doc.id);return `<span class="hp ${w.any?(w.h<w.target?'lo':'ok'):''}">${w.any?w.h+' h':'—'}</span>`})():''}</span></div></td>`;
     for(const k of days){
       const all=PS(k,doc.id),pd=typeof CHG!=='undefined'?CHG.find(r=>r.status==='proposed'&&r.day===k&&r.doc_id===doc.id):null,w=warnsFor(k,doc.id);
       // proposition en attente : affichée en pointillés (ne compte ni dans les heures, ni dans les alertes, ni dans le tirage)
@@ -1155,8 +1167,8 @@ function renderAlerts(days){
   for(const k of days.filter(live)){
     const dd=D(k),lab=DW[dd.getDay()]+' '+dd.getDate();
     for(const c of coverage(k))if(gap(c))L.push(`${lab} : ${c.p.label} non pourvu (${c.who.length}/${c.need})${c.rq?` · demande d'intérim de l'administrateur`:''}`);
-    if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const c=capa(k,d.id);if(c.ind&&c.max<c.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name}, ${c.ind} indisponibilité(s), ${c.max} h possibles sur ${c.target} h`)}
-    if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp)){const w=weekH(k,d.id);if(w.any&&w.h<w.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name} à ${w.h} h, sous le repère indicatif de ${w.target} h`)}
+    if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp&&!x.intern)){const c=capa(k,d.id);if(c.ind&&c.max<c.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name}, ${c.ind} indisponibilité(s), ${c.max} h possibles sur ${c.target} h`)}
+    if(D(k).getDay()===1)for(const d of S.docs.filter(x=>!x.tmp&&!x.intern)){const w=weekH(k,d.id);if(w.any&&w.h<w.target)L.push(`§Semaine du ${dd.getDate()} ${MO[dd.getMonth()]} : ${d.name} à ${w.h} h, sous le repère indicatif de ${w.target} h`)}
     for(const d of S.docs){
       for(const w of warnsFor(k,d.id))L.push(`${lab} : ${d.name} affecté(e) en ${PS(k,d.id).map(x=>x.label).join(' + ')}, ${w}`);
     }
@@ -1169,9 +1181,9 @@ const last3=ym=>{const [y,m]=ym.split('-').map(Number);return new Set([0,1,2].ma
 const worked=(k,d)=>PS(k,d).some(p=>p.cat==='travail'||p.cat==='garde');
 function gap3(ym){
   const ms=last3(ym),days={};let tot=0,sp=0;
-  const av={};for(const d of S.docs.filter(x=>!x.tmp)){days[d.id]=0;av[d.id]=pctOf(d.id)*availOf([...ms],d.id);sp+=av[d.id]}
+  const av={};for(const d of S.docs.filter(x=>!x.tmp&&!x.intern)){days[d.id]=0;av[d.id]=pctOf(d.id)*availOf([...ms],d.id);sp+=av[d.id]}
   for(const [k,day] of Object.entries(S.plan)){if(!ms.has(k.slice(0,7))||!live(k))continue;for(const d in day)if(d in days&&worked(k,d)){days[d]++;tot++}}
-  const out={};for(const d of S.docs)out[d.id]=d.tmp?{n:0,gap:0}:{n:days[d.id],gap:sp?Math.round((days[d.id]-tot*av[d.id]/sp)*10)/10:0};return out;
+  const out={};for(const d of S.docs)out[d.id]=d.tmp||d.intern?{n:0,gap:0}:{n:days[d.id],gap:sp?Math.round((days[d.id]-tot*av[d.id]/sp)*10)/10:0};return out;
 }
 function renderStats(){
   const d=D(cur),y=d.getFullYear(),m=d.getMonth(),pre=scope==='m'?y+'-'+pad(m+1)+'-':y+'-';
@@ -1180,7 +1192,7 @@ function renderStats(){
   const rows=S.docs.map(doc=>{const r={name:doc.name,pct:+doc.pct||100,g:0,gwe:0,ast:0,trav:0,abs:0,h:0};
     for(const [k,day] of Object.entries(S.plan)){if(!k.startsWith(pre))continue;for(const p of PS(k,doc.id)){
       r.h+=hrs(p,k);if(p.cat==='garde'){r.g++;if(isWE(k))r.gwe++}else if(p.cat==='astreinte')r.ast++;else if(p.cat==='travail')r.trav++;else if(p.cat==='absence')r.abs++}}
-    r.gap=doc.tmp?null:G3[doc.id].gap;return r});
+    r.gap=doc.tmp||doc.intern?null:G3[doc.id].gap;return r});
   const mx=Math.max(1,...rows.map(r=>r.g));
   $('stats').innerHTML='<thead><tr><th>Médecin</th><th>Gardes</th><th>dont WE/fériés</th><th>Astr.</th><th>Jours trav.</th><th>Absences</th><th>Heures</th><th title="Jours travaillés sur les 3 derniers mois, comparés à la part attendue selon la quotité et les jours disponibles (congés et formations déduits)">Écart 3 mois</th></tr></thead><tbody>'+
    rows.map(r=>`<tr><td>${esc(r.name)}${r.pct&&r.pct<100?` <small style="color:var(--mut)">${r.pct} %</small>`:''}</td><td class="g">${r.g}<span class="bar" style="width:${r.g/mx*40}px"></span></td><td>${r.gwe}</td><td>${r.ast}</td><td>${r.trav}</td><td>${r.abs}</td><td>${r.h}</td>${r.gap==null?'<td title="Intérim : hors équilibre des jours" style="color:var(--mut)">—</td>':`<td style="color:${Math.abs(r.gap)>=2?(r.gap>0?'var(--red)':'#b7791f'):'var(--ok)'};font-weight:700">${r.gap>0?'+':''}${r.gap} j</td>`}</tr>`).join('')+'</tbody>';
@@ -1192,7 +1204,7 @@ function setNote(k,d,id,n){S.notes=S.notes||{};const o=((S.notes[k]=S.notes[k]||
 const offDay=(p,k)=>!!p&&p.cat==='travail'&&isWE(k);
 function setCell(k,d,pid){
   if(pid&&offDay(P(pid),k)&&!ids(get(k,d)).includes(pid)){sync('Week-ends et jours fériés : seules les gardes sont travaillées',true);return}
-  S.ex=false;try{return setCell0(k,d,pid)}finally{pruneNotes(k,d);if(pid&&P(pid)?.cat==='garde'&&!isWE(k)&&!has(k,d,'travail')&&!DOC(d)?.tmp)sync('Garde de semaine : ajoutez aussi un bloc ou une consultation ce jour-là')}}
+  S.ex=false;try{return setCell0(k,d,pid)}finally{pruneNotes(k,d);if(pid&&P(pid)?.cat==='garde'&&!isWE(k)&&!has(k,d,'travail')&&!DOC(d)?.tmp&&!DOC(d)?.intern)sync('Garde de semaine : ajoutez aussi un bloc ou une consultation ce jour-là')}}
 function setCell0(k,d,pid){
   if(!pid){if(S.plan[k]){delete S.plan[k][d];if(!Object.keys(S.plan[k]).length)delete S.plan[k]}return}
   const v=combine(get(k,d),pid);
@@ -1212,7 +1224,7 @@ $('board').addEventListener('click',e=>{
 });
 function cellOpts(){
   setTimeout(renderNote);
-  const {k,d}=openC,cur_=get(k,d),btn=p=>{const taken=S.docs.filter(x=>x.id!==d&&ids(get(k,x.id)).includes(p.id)).length,need=needOf(p,k);
+  const {k,d}=openC,cur_=get(k,d),btn=p=>{const taken=S.docs.filter(x=>x.id!==d&&!x.intern&&ids(get(k,x.id)).includes(p.id)).length,need=needOf(p,k);
     return `<button class="opt" data-p="${esc(p.id)}" aria-pressed="${ids(cur_).includes(p.id)}" style="${ids(cur_).includes(p.id)?`background:${esc(col(p))};color:${fg(col(p))}`:tint(esc(col(p)))}"><span><b>${esc(p.code)}</b>${need?` <small>(${taken}/${need})</small>`:''}<small style="display:block;font-weight:400;font-size:12px;line-height:1.2">${esc(p.label)}</small></span></button>`};
   const mine=S.posts.filter(p=>!p.auto&&!offDay(p,k)),auto=S.posts.filter(p=>p.auto&&!offDay(p,k)),lock=ids(cur_).map(P).filter(p=>p&&p.auto);
   const tmpL=!!DOC(d)?.tmp,showAuto=(canAdmin||isSec&&tmpL)&&auto.length,autoH=showAuto?`<p class="grp">${tmpL?'Bloc et consultation':'Bloc et consultation (administrateur)'}</p><div class="opts">${auto.map(btn).join('')}</div>`:'';
@@ -1339,7 +1351,7 @@ function renderRooms(){
 }
 function renderEditors(){
   renderRooms();
-  $('docs').innerHTML=S.docs.map((d,i)=>`<div class="drow" data-i="${i}"><input type="text" data-f="name" value="${esc(d.name)}" maxlength="30" aria-label="Nom"><select data-f="pct" aria-label="Quotité de travail">${[100,90,80,70,60,50].map(v=>`<option value="${v}" ${(+d.pct||100)===v?'selected':''}>${v} %</option>`).join('')}</select><label class="chk tmpk" title="Intérimaire : hors répartition automatique et hors équilibre"><input type="checkbox" data-f="tmp" ${d.tmp?'checked':''}>Intérim</label><button class="ib" data-del="${i}" aria-label="Retirer ${esc(d.name)}" style="height:40px;font-size:15px">✕</button>${(+d.pct||100)<100&&!d.tmp?`<select class="rhy" data-f="rhythm" aria-label="Répartition du temps partiel"><option value="" ${!d.rhythm?'selected':''}>Présent toutes les semaines (${Math.round(42*(+d.pct||100)/100)} h / sem.)</option><option value="even" ${d.rhythm==='even'?'selected':''}>Une semaine sur deux : semaines paires</option><option value="odd" ${d.rhythm==='odd'?'selected':''}>Une semaine sur deux : semaines impaires</option></select>`:''}</div>`).join('')+`<p class="note">Semaine en cours : S${isoW(monOf(TK))} (${isoW(monOf(TK))%2?'impaire':'paire'}). « Une semaine sur deux » : à 50 %, le temps minimum (42 h) est demandé la semaine de présence et rien l'autre semaine ; au-delà de 50 %, l'autre semaine porte le reste.</p>`;
+  $('docs').innerHTML=S.docs.map((d,i)=>`<div class="drow" data-i="${i}"><input type="text" data-f="name" value="${esc(d.name)}" maxlength="30" aria-label="Nom"><select data-f="pct" aria-label="Quotité de travail">${[100,90,80,70,60,50].map(v=>`<option value="${v}" ${(+d.pct||100)===v?'selected':''}>${v} %</option>`).join('')}</select><label class="chk tmpk" title="Intérimaire : hors répartition automatique et hors équilibre"><input type="checkbox" data-f="tmp" ${d.tmp?'checked':''}>Intérim</label><label class="chk tmpk" title="Interne : hors répartition, hors équilibre, ne compte pas dans les besoins"><input type="checkbox" data-f="intern" ${d.intern?'checked':''}>Interne</label><button class="ib" data-del="${i}" aria-label="Retirer ${esc(d.name)}" style="height:40px;font-size:15px">✕</button>${(+d.pct||100)<100&&!d.tmp&&!d.intern?`<select class="rhy" data-f="rhythm" aria-label="Répartition du temps partiel"><option value="" ${!d.rhythm?'selected':''}>Présent toutes les semaines (${Math.round(42*(+d.pct||100)/100)} h / sem.)</option><option value="even" ${d.rhythm==='even'?'selected':''}>Une semaine sur deux : semaines paires</option><option value="odd" ${d.rhythm==='odd'?'selected':''}>Une semaine sur deux : semaines impaires</option></select>`:''}</div>`).join('')+`<p class="note">Semaine en cours : S${isoW(monOf(TK))} (${isoW(monOf(TK))%2?'impaire':'paire'}). « Une semaine sur deux » : à 50 %, le temps minimum (42 h) est demandé la semaine de présence et rien l'autre semaine ; au-delà de 50 %, l'autre semaine porte le reste.</p>`;
   $('meSel').innerHTML='<option value="">—</option>'+S.docs.map(d=>`<option value="${esc(d.id)}" ${d.id===U.me?'selected':''}>${esc(d.name)}</option>`).join('');
   $('posts').innerHTML=S.posts.map((p,i)=>`<div class="prow" data-i="${i}">
    <input type="color" data-f="color" value="${esc(p.color)}" aria-label="Couleur">
@@ -1357,7 +1369,7 @@ function renderEditors(){
   $('autoRS').checked=!!S.autoRS;$('minH').value=S.minH;$('startD').value=S.start||'';$('dayH').value=S.dayH;
 }
 const twoTap=(b,msg)=>{if(b.dataset.sure==='1')return true;b.dataset.sure='1';b.textContent=msg;b.style.fontSize='12px';return false};
-$('docs').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r)return;const doc=S.docs[+r.dataset.i];if(e.target.dataset.f==='tmp'){if(e.target.checked)doc.tmp=true;else delete doc.tmp}else if(e.target.dataset.f==='pct')doc.pct=+e.target.value;else if(e.target.dataset.f==='rhythm'){if(e.target.value)doc.rhythm=e.target.value;else delete doc.rhythm}else{const v=e.target.value.trim();if(!v)return;doc.name=v}save();render();renderEditors()});
+$('docs').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r)return;const doc=S.docs[+r.dataset.i];if(e.target.dataset.f==='tmp'){if(e.target.checked){doc.tmp=true;delete doc.intern}else delete doc.tmp;renderEditors()}else if(e.target.dataset.f==='intern'){if(e.target.checked){doc.intern=true;delete doc.tmp}else delete doc.intern;renderEditors()}else if(e.target.dataset.f==='pct')doc.pct=+e.target.value;else if(e.target.dataset.f==='rhythm'){if(e.target.value)doc.rhythm=e.target.value;else delete doc.rhythm}else{const v=e.target.value.trim();if(!v)return;doc.name=v}save();render();renderEditors()});
 $('docs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||!twoTap(b,'Sûr ?'))return;const d=S.docs.splice(+b.dataset.del,1)[0];for(const k in S.plan)delete S.plan[k][d.id];save();renderEditors();render()});
 let undo=null;
 $('autoFill').onclick=()=>{
@@ -1367,7 +1379,7 @@ $('autoFill').onclick=()=>{
   undo=clone(S.plan);
   // compteurs de départ sur 3 mois glissants
   const months=new Set([...last3(rg[0].slice(0,7)),...last3(rg[rg.length-1].slice(0,7))]),cnt={},tot={};
-  const docs=S.docs.filter(d=>!d.tmp);
+  const docs=S.docs.filter(d=>!d.tmp&&!d.intern);
   // heures en plus souhaitées par chacun (préférence personnelle)
   const moreOf=d=>{if(d===U.me)return +U.more||0;const a=(typeof ACC!=='undefined'?ACC:[]).find(x=>x.doc_id===d&&x.active);return +(a&&a.prefs&&a.prefs.more)||+(DOC(d)?.more)||0};
   for(const d of S.docs){cnt[d.id]={};tot[d.id]=0}
@@ -1391,13 +1403,13 @@ $('autoFill').onclick=()=>{
   for(const k of days)for(const d of docs){
     const ps=PS(k,d.id);if(!ps.some(p=>p.cat==='garde')||ps.some(p=>p.cat==='travail'||p.cat==='absence'))continue;
     if(PS(addD(k,-1),d.id).some(p=>p.cat==='garde'))continue;
-    const open=BC.filter(p=>needOf(p,k)>S.docs.filter(o=>ids(get(k,o.id)).includes(p.id)).length).sort(()=>Math.random()-.5);
+    const open=BC.filter(p=>needOf(p,k)>S.docs.filter(o=>!o.intern&&ids(get(k,o.id)).includes(p.id)).length).sort(()=>Math.random()-.5);
     const p=open[0]||BC.find(x=>x.id==='b1'&&pick(k)===x)||BC.find(x=>dayOk(x,k)&&needOf(x,k))||pick(k);
     if(p){put(k,d.id,p.id);gday++}
   }
   // 1) postes à pourvoir : d'abord ceux qui n'ont pas encore leur temps de la semaine, puis équilibre des jours au prorata
   for(const k of days){
-    const need=[];for(const p of slots){const n=needOf(p,k);if(!n)continue;const have=S.docs.filter(d=>ids(get(k,d.id)).includes(p.id)).length;for(let i=have;i<n;i++)need.push(p)}
+    const need=[];for(const p of slots){const n=needOf(p,k);if(!n)continue;const have=S.docs.filter(d=>!d.intern&&ids(get(k,d.id)).includes(p.id)).length;for(let i=have;i<n;i++)need.push(p)}
     need.sort(()=>Math.random()-.5);
     for(const p of need){
       // 1) titulaires sous leur minimum, 2) titulaires qui souhaitent des heures en plus, 3) sinon laissé à l'intérim
@@ -1598,6 +1610,7 @@ function renderMe(){
   for(const b of $('mView').children)b.setAttribute('aria-pressed',b.dataset.v===mv);
   for(const b of $('wvs').children)b.setAttribute('aria-pressed',b.dataset.wv===(U.wv||'A'));$('moreSel').value=String(+U.more||0);$('moreBox').hidden=isSec||!U.me||!DOC(U.me)||!!DOC(U.me).tmp;
   renderSwBadge();
+  {const yms=mv==='m'?[meM]:[...new Set(Array.from({length:7},(_,i)=>addD(meW,i).slice(0,7)))];$('mSt').innerHTML=stHtml(yms,yms.length>1).replace(/✅ |⏳ /g,'').replace(/ 20\d\d</g,'<')}
   if(mv==='m'){const [y,m]=meM.split('-').map(Number);$('mTitle').textContent=cap(MO[m-1])+' '+y}
   else{const e=addD(meW,6),a=D(meW),z=D(e);$('mTitle').textContent='Du '+a.getDate()+(a.getMonth()!==z.getMonth()?' '+MOS[a.getMonth()]:'')+' au '+z.getDate()+' '+MOS[z.getMonth()]}
   $('mPrev').setAttribute('aria-label',mv==='m'?'Mois précédent':'Semaine précédente');$('mNext').setAttribute('aria-label',mv==='m'?'Mois suivant':'Semaine suivante');
@@ -1693,7 +1706,7 @@ const ymLab=ym=>{const [y,m]=ym.split('-').map(Number);return MO[m-1]+' '+y};
 const dlOpen=()=>Object.entries(S.dl||{}).filter(([ym,due])=>addD(due,30)>=TK).sort();
 const entered=(ym,d)=>Object.keys(S.plan).filter(k=>k.startsWith(ym)&&ids(get(k,d)).some(x=>P(x)&&!P(x).auto)).length;
 const doneOf=(ym,d)=>{if(d===U.me)return !!(U.done||{})[ym];const a=ACC.find(x=>x.doc_id===d);return !!(a&&a.prefs&&a.prefs.done&&a.prefs.done[ym])};
-function dlTodo(){if(!U.me||isSec||!DOC(U.me)||DOC(U.me).tmp)return [];return dlOpen().filter(([ym])=>!(U.done||{})[ym])}
+function dlTodo(){if(!U.me||isSec||!DOC(U.me)||DOC(U.me).tmp||DOC(U.me).intern)return [];return dlOpen().filter(([ym])=>!(U.done||{})[ym])}
 const FK=KEY+'-final-';
 function finBanner(){return Object.entries(S.final||{}).filter(([y,at])=>y>=TK.slice(0,7)&&localStorage.getItem(FK+y)!==at).sort().map(([y,at])=>`<div class="dlb fin"><div><b>✅ Planning définitif de ${esc(ymLab(y))} disponible</b><small>Publié le ${esc(D(at.slice(0,10)).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))} par l'administrateur.</small></div><div class="acts"><button class="tb pri" data-fingo="${esc(y)}">Voir</button><button class="tb" data-finok="${esc(y)}">OK</button></div></div>`).join('')}
 function dlBanner(){const L=dlTodo();try{if(navigator.setAppBadge){L.length?navigator.setAppBadge(L.length):navigator.clearAppBadge()}}catch(e){}
@@ -1705,7 +1718,7 @@ $('agenda').addEventListener('click',e=>{const fg=e.target.closest('[data-fingo]
   U.done=Object.assign({},U.done,{[o.dataset.dlok]:new Date().toISOString()});savePrefs();renderMe();sync('Merci ! Saisie de '+ymLab(o.dataset.dlok)+' signalée comme terminée')},true);
 async function loadAccList(){if(!REMOTE||!sb||!canAdmin)return;const {data,error}=await sb.from('profiles').select('id,email,display_name,role,active,doc_id,prefs');if(!error){ACC=data||[];renderDl()}}
 function renderDl(){if(!$('dlList'))return;const L=Object.entries(S.dl||{}).sort().reverse().slice(0,6);
-  $('dlList').innerHTML=L.length?L.map(([ym,due])=>{const docs=S.docs.filter(d=>!d.tmp),late=docs.filter(d=>!doneOf(ym,d.id));
+  $('dlList').innerHTML=L.length?L.map(([ym,due])=>{const docs=S.docs.filter(d=>!d.tmp&&!d.intern),late=docs.filter(d=>!doneOf(ym,d.id));
     const mails=late.map(d=>ACC.find(a=>a.doc_id===d.id&&a.active)?.email).filter(Boolean);
     const url=location.origin+location.pathname,subj=`Planning de ${ymLab(ym)} : saisie avant le ${fD(due)}`,body=`Bonjour,\n\nMerci de saisir dans l'appli planning vos gardes, SSPI, DIVLD, indisponibilités et congés de ${ymLab(ym)} avant le ${fD(due)}, puis d'appuyer sur « J'ai terminé ».\n\n${url}\n\nMerci !`;
     return `<div class="dlr"><div class="dlh"><b>${esc(cap(ymLab(ym)))}</b> · avant le ${esc(fD(due))}<button class="ib" data-dldel="${esc(ym)}" aria-label="Supprimer" style="height:32px;font-size:13px;margin-left:auto">✕</button></div>
@@ -1801,7 +1814,7 @@ function openSwap(k){
   const ps=swPosts(k,U.me);if(!ps.length)return;$('swErr').textContent='';$('swMsg').value='';
   swSt={k,pa:(ps.find(p=>p.cat==='garde')||ps[0]).id,to:'',kb:k,pb:''};
   $('swWhat').textContent='Échanger mon '+D(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  $('swTo').innerHTML=S.docs.filter(d=>d.id!==U.me&&!d.tmp).map(d=>`<button type="button" class="tb" data-swto="${esc(d.id)}">${esc(d.name)}</button>`).join('');
+  $('swTo').innerHTML=S.docs.filter(d=>d.id!==U.me&&!d.tmp&&!d.intern).map(d=>`<button type="button" class="tb" data-swto="${esc(d.id)}">${esc(d.name)}</button>`).join('');
   $('swDay').value=k;swForm();$('dSw').showModal();
 }
 function swForm(){
@@ -1825,7 +1838,7 @@ $('fSw').onsubmit=async e=>{e.preventDefault();if(!swSt.to)return;
 const swWhyNot=(k,d)=>{if(REMOTE&&(!prof||!prof.doc_id))return 'Votre compte n\'est pas relié à votre ligne du planning : dans Réglages › Comptes, choisissez votre nom en face de votre compte.';if(d!==U.me)return 'Un échange se propose depuis un de VOS jours : touchez une case de votre propre ligne.';if(REMOTE&&!HASSW)return 'Les échanges ne sont pas encore activés dans la base : l\'administrateur doit exécuter la mise à jour SQL des échanges.';
   if(REMOTE&&(!prof||!prof.doc_id||U.me!==prof.doc_id))return 'Votre compte n\'est pas relié à votre ligne du planning : l\'administrateur doit la choisir dans Réglages › Comptes.';
   if(!swPosts(k,U.me).length)return 'Rien à échanger ce jour-là : posez d\'abord votre garde ou votre poste, puis touchez Échange.';
-  if(!S.docs.some(d=>d.id!==U.me&&!d.tmp))return 'Aucun collègue titulaire dans l\'équipe pour l\'instant : les échanges se font entre médecins ayant un compte (pas avec les intérimaires).';return ''};
+  if(!S.docs.some(d=>d.id!==U.me&&!d.tmp&&!d.intern))return 'Aucun collègue titulaire dans l\'équipe pour l\'instant : les échanges se font entre médecins ayant un compte (pas avec les intérimaires).';return ''};
 $('dSwap').onclick=()=>{const w=swWhyNot(openC.k,openC.d);if(w){$('dSwN').textContent=w;return}openSwap(openC.k)};
 function openSwL(){renderSwL();if(!$('dSwL').open)$('dSwL').showModal();if(REMOTE)loadSwaps()}
 $('mSw').onclick=openSwL;
@@ -1854,8 +1867,8 @@ $('printBtn').onclick=()=>{buildPrint();setTimeout(()=>window.print(),50)};
 function buildPrint(){
   const days=range(),wk=days.length<=7,used=new Set();
   const title=wk?'Planning de l\'équipe · semaine du '+D(days[0]).getDate()+' '+MO[D(days[0]).getMonth()]+' au '+D(days[6]).getDate()+' '+MO[D(days[6]).getMonth()]+' '+D(days[6]).getFullYear():'Planning de l\'équipe · '+MO[D(days[0]).getMonth()]+' '+D(days[0]).getFullYear();
-  let h=`<h1>${esc(title)}</h1><table class="pt ${wk?'pw':'pm'}"><thead><tr><th></th>${days.map(k=>{const d=D(k);return `<th class="${isWE(k)?'we':''} ${vacOf(k)?'vac':''}">${wk?cap(DW[d.getDay()])+'<br>':DW[d.getDay()].charAt(0).toUpperCase()+'<br>'}${d.getDate()}${wk?' '+MOS[d.getMonth()]:''}${closedTxt(k)?`<br><em>${wk?esc(closedTxt(k)):'F'}</em>`:''}</th>`}).join('')}</tr></thead><tbody>`;
-  for(const doc of S.docs){h+=`<tr><th>${esc(doc.name)}${doc.tmp?' <small>(intérim)</small>':''}${(+doc.pct||100)<100?' <small>'+doc.pct+' %</small>':''}</th>`;
+  const pst=[...new Set(days.map(k=>k.slice(0,7)))].map(stOf);let h=`<h1>${esc(title)}${pst.includes('prov')?' — PROVISOIRE':pst.includes('def')?' — définitif':''}</h1><table class="pt ${wk?'pw':'pm'}"><thead><tr><th></th>${days.map(k=>{const d=D(k);return `<th class="${isWE(k)?'we':''} ${vacOf(k)?'vac':''}">${wk?cap(DW[d.getDay()])+'<br>':DW[d.getDay()].charAt(0).toUpperCase()+'<br>'}${d.getDate()}${wk?' '+MOS[d.getMonth()]:''}${closedTxt(k)?`<br><em>${wk?esc(closedTxt(k)):'F'}</em>`:''}</th>`}).join('')}</tr></thead><tbody>`;
+  for(const doc of S.docs){h+=`<tr><th>${esc(doc.name)}${doc.tmp?' <small>(intérim)</small>':''}${doc.intern?' <small>(interne)</small>':''}${(+doc.pct||100)<100?' <small>'+doc.pct+' %</small>':''}</th>`;
     for(const k of days){const ps=PS(k,doc.id);ps.forEach(p=>used.add(p.id));h+=`<td class="${isWE(k)?'we':''}">${ps.map(p=>`<span style="background:${esc(col(p))};color:${fg(col(p))}">${esc(wk?p.label.length>14?p.code:p.label:p.code)}${p.cat==='garde'&&wk?(isWE(k)?' 24 h':' nuit'):''}</span>`).join('')}</td>`}
     h+='</tr>'}
   h+='</tbody></table>';
@@ -2135,7 +2148,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.54 (4 déc.)';
+const APPV='2027.55 (4 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
