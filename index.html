@@ -673,9 +673,9 @@ table.g2{border-collapse:separate;border-spacing:0}
 .wfc.clzb{box-shadow:inset 4px 0 0 #e08a2e,var(--shadow)}.wfc.clzb li{display:block}
 /* quadrillage de la grille Équipe */
 .g2 tbody td:not(.nm),.g2 thead th:not(.nm){border-left:1px solid color-mix(in srgb,var(--line) 90%,var(--mut) 10%)}
-.g2 tbody tr td{border-top:1px solid color-mix(in srgb,var(--line) 90%,var(--mut) 10%)}
+.g2 tbody tr td,.g2 tbody tr+tr td{border-top:1.5px solid color-mix(in srgb,var(--line) 55%,var(--mut) 45%)}
 .g2 td.nm,.g2 th.nm{border-right:1.5px solid var(--line)}
-.g2 tbody tr:last-child td{border-bottom:1px solid color-mix(in srgb,var(--line) 90%,var(--mut) 10%)}
+.g2 tbody tr:last-child td{border-bottom:1.5px solid color-mix(in srgb,var(--line) 55%,var(--mut) 45%)}
 .g2 .c2 .iw{display:block;flex:none;width:100%;font-size:9.5px;font-weight:700;line-height:11px;color:#6b2f8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g2 .c2:has(.iw){height:auto;min-height:46px}.g2 .c2:has(.iw) .cp{flex:none;min-height:16px}.g2 .c2:has(.iw):not(.duo) .cp{min-height:26px}
 </style>
@@ -2193,7 +2193,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.58 (4 déc.)';
+const APPV='2027.59 (4 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
