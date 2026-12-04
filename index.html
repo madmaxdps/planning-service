@@ -833,7 +833,7 @@ table.g2{border-collapse:separate;border-spacing:0}
   <p id="acct"></p>
   <details class="sub"><summary>Notifications de cet appareil</summary>
   <p class="note" id="pushInfo">…</p>
-  <div class="acts"><button class="tb" id="pushOn">Activer sur cet appareil</button><button class="tb" id="pushTest">Tester</button></div>
+  <div class="acts"><button class="tb" id="pushOn">Activer sur cet appareil</button><button class="tb" id="pushTest">Tester</button><button class="tb" id="pushTest2">Tester appli fermée</button></div>
   </details>
   <details class="sub"><summary>Verrouillage de cet appareil</summary>
   <p class="note" id="lkInfo">…</p>
@@ -1679,6 +1679,9 @@ async function pushEnable(){
   if(error&&error.code!=='23505')throw new Error('Enregistrement impossible : '+error.message);
 }
 $('pushOn').onclick=async()=>{const b=$('pushOn');b.disabled=true;try{await pushEnable();sync('Notifications activées sur cet appareil');await pushRefresh();pInfo('Activées sur cet appareil. Touchez « Tester ».')}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}finally{b.disabled=false}};
+$('pushTest2').onclick=async()=>{pInfo('Envoi programmé…');try{const j=await TO(fnCall('test',true,{delay:20}),35000,'Le service de notifications ne répond pas.');
+  if(j.queued){const t='Fermez l\'appli maintenant (ou verrouillez le téléphone) : la notification arrive dans 20 secondes. Si rien n\'arrive, voyez les réglages de notification du téléphone.';pInfo(t);sync(t)}
+  else{const t='Le serveur n\'a pas encore la mise à jour du test appli fermée.';pInfo(t,true);sync(t,true)}}catch(e){pInfo('Test impossible : '+(e.message||e),true)}};
 $('pushTest').onclick=async()=>{pInfo('Envoi du test…');try{const j=await TO(fnCall('test',true),20000,'Le service de notifications ne répond pas.');const t=j.sent?'Notification de test envoyée : elle doit arriver dans quelques secondes.':j.failed?'Envoi refusé par le service du téléphone : touchez « Réactiver ».':'Aucun appareil enregistré pour ce compte.';pInfo(t,!j.sent);sync(t,!j.sent);if(!j.sent){$('pushOn').hidden=false;$('pushOn').textContent='Réactiver'}}catch(e){pInfo('Échec : '+(e.message||e),true);sync(e.message,true)}};
 $('pushSend').onclick=async()=>{const b=$('pushSend');if(!twoTap(b,'Confirmer l\'envoi'))return;try{const j=await fnCall('send',true);sync(`${j.sent||0} notification(s) envoyée(s) à ${j.users||0} médecin(s) en retard`)}catch(e){sync(e.message,true)}finally{b.dataset.sure='';b.textContent='Envoyer maintenant une notification aux retardataires';b.style.fontSize=''}};
 setTimeout(()=>pushRefresh().catch(()=>{}));
@@ -2132,7 +2135,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.53 (3 déc.)';
+const APPV='2027.54 (4 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
