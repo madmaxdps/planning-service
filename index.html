@@ -678,6 +678,10 @@ table.g2{border-collapse:separate;border-spacing:0}
 .g2 tbody tr:last-child td{border-bottom:1.5px solid color-mix(in srgb,var(--line) 55%,var(--mut) 45%)}
 .g2 .c2 .iw{display:block;flex:none;width:100%;font-size:9.5px;font-weight:700;line-height:11px;color:#6b2f8a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g2 .c2:has(.iw){height:auto;min-height:46px}.g2 .c2:has(.iw) .cp{flex:none;min-height:16px}.g2 .c2:has(.iw):not(.duo) .cp{min-height:26px}
+.cell.swp{outline:2px dashed #7c3aed;outline-offset:-2px;position:relative}.cell.swp .swg{position:absolute;top:-3px;left:-2px;font-size:11px;font-weight:800;line-height:12px;color:#fff;background:#7c3aed;border-radius:6px;padding:0 3px}
+.cell.pend.swp{outline-color:#d97706}
+.wfc.pdb{box-shadow:inset 4px 0 0 #7c3aed,var(--shadow)}.wfc.pdb li{display:block}.wfc.pdb li.sw{border-left:3px solid #7c3aed}.wfc.pdb li.sec{border-left:3px solid #d97706}
+.pdb .lg{display:inline-block;font-size:12px;font-weight:700;padding:0 6px;border-radius:6px;border:1.5px dashed}.pdb .lg.pd{border-color:#d97706;color:#8a4b0a}.pdb .lg.sw{border-color:#7c3aed;color:#5b21b6}
 </style>
 </head>
 <body>
@@ -733,6 +737,7 @@ table.g2{border-collapse:separate;border-spacing:0}
 <div class="board" id="board"></div>
 <div class="acts edit" style="margin-top:10px"><button class="tb adm" id="autoFill" style="background:var(--blue);color:#fff;border-color:transparent;font-weight:700">Répartir bloc et consultation</button><button class="tb" id="perBtn">Saisir une période (vacances…)</button><button class="tb adm" id="undoFill" hidden>Annuler la répartition</button><span class="note" id="fillMsg"></span></div>
 <p class="ex" id="exLine" hidden>Équipe et planning d'exemple, à remplacer dans Réglages, Équipe.</p>
+<div id="pdBox" hidden></div>
 <div id="clzBox" hidden></div>
 <div id="alBox" hidden></div>
 <div id="wf" style="margin-top:12px"></div>
@@ -1143,7 +1148,7 @@ const stOf=ym=>S.start&&ym<S.start.slice(0,7)?'':(S.final||{})[ym]?'def':'prov';
 function stHtml(yms,many){return [...new Set(yms)].map(ym=>{const t=stOf(ym);if(!t)return '';const lab=ymLab(ym);return t==='def'?`<span class="stp def">✅ Définitif${many?' · '+esc(lab):''}</span>`:`<span class="stp prov">⏳ Provisoire${many?' · '+esc(lab):''}</span>`}).join('')}
 function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}catch(e){}
   const days=range(),d0=D(days[0]),d1=D(days[days.length-1]);
-  {const yms=[...new Set(days.map(k=>k.slice(0,7)))],pv=yms.some(y=>stOf(y)==='prov');$('stBar').innerHTML=stHtml(yms,yms.length>1)+(pv?'<small class="stn">Planning non encore publié comme définitif : il peut encore changer.</small>':'');$('board').classList.toggle('prov',pv);renderClzBox()}
+  {const yms=[...new Set(days.map(k=>k.slice(0,7)))],pv=yms.some(y=>stOf(y)==='prov');$('stBar').innerHTML=stHtml(yms,yms.length>1)+(pv?'<small class="stn">Planning non encore publié comme définitif : il peut encore changer.</small>':'');$('board').classList.toggle('prov',pv);renderClzBox();renderPdBox()}
   $('title').innerHTML=mode==='w'?`Semaine du ${d0.getDate()} ${MO[d0.getMonth()]}<small>au ${d1.getDate()} ${MO[d1.getMonth()]} ${d1.getFullYear()}</small>`:`${MO[d0.getMonth()][0].toUpperCase()+MO[d0.getMonth()].slice(1)} ${d0.getFullYear()}<small>${S.docs.length} médecins</small>`;
   $('pal').innerHTML=S.posts.filter(allowed).map(p=>`<button class="chip" data-b="${esc(p.id)}" aria-pressed="${brush===p.id}"><i style="background:${esc(col(p))}"></i>${esc(p.code)}</button>`).join('')+`<button class="chip" data-b="x" aria-pressed="${brush==='x'}">Gomme</button>`;
   $('hint').textContent=isChief?'Chef de service : consultation du planning de toute l\'équipe. Touchez une date pour voir qui est où.':!canEdit?'Lecture seule : touchez une date pour voir qui est où. Seul l\'administrateur modifie le planning.':!mem?'Stockage indisponible ici : les saisies seront perdues à la fermeture.':brush?(brush==='x'?'Gomme : touchez les cases à vider. Retouchez « Gomme » pour arrêter.':'Pinceau '+P(brush).label+' : touchez les cases à remplir.'):'Touchez une case pour affecter un poste, une date pour voir la couverture, ou choisissez un pinceau.';
@@ -1160,9 +1165,9 @@ function render(){setTimeout(()=>{try{mselPaint()}catch(e){}});try{renderWf()}ca
     for(const k of days){
       const all=PS(k,doc.id),pd=typeof CHG!=='undefined'?CHG.find(r=>r.status==='proposed'&&r.day===k&&r.doc_id===doc.id):null,w=warnsFor(k,doc.id);
       // proposition en attente : affichée en pointillés (ne compte ni dans les heures, ni dans les alertes, ni dans le tirage)
-      const sh=pd?ids(pd.new_post).map(P).filter(Boolean):all,ps=sh.filter(x=>x.cat!=='autre'),xs=sh.filter(x=>x.cat==='autre');
-      const body=(ps.length?ps.map(x=>`<span class="cp" style="${tint(esc(col(x)))}">${esc(x.code)}</span>`).join(''):pd?'<span class="cp">—</span>':'<span class="dot"></span>')+(pd?'<span class="pdg" aria-hidden="true">⏳</span>':'');
-      h+=`<td class="${isWE(k)?'we':''} ${k===TK?'today':''}"><button class="cell c2${ps.length===2?' duo':ps.length>2?' duo trio':''}${w.length?' warn':''}${pd?' pend':''}" data-k="${k}" data-d="${esc(doc.id)}" ${pd?`title="En attente de validation · actuellement : ${esc(lblv(pd.old_post))}"`:''} aria-label="${esc(doc.name)}, ${D(k).getDate()} ${MO[D(k).getMonth()]}${all.length?', '+esc(all.map(x=>x.label).join(' + ')):', libre'}${doc.intern&&iwOf(k,doc.id)?', '+esc(iwOf(k,doc.id)):''}${pd?', proposition en attente : '+esc(lblv(pd.new_post)):''}">${body}${xs.length?`<i class="xd" style="background:${esc(col(xs[0]))}"></i>`:''}${doc.intern&&iwOf(k,doc.id)?`<span class="iw">${esc(iwOf(k,doc.id))}</span>`:''}</button></td>`;
+      const sp=swPend(k,doc.id),sh=pd?ids(pd.new_post).map(P).filter(Boolean):all,ps=sh.filter(x=>x.cat!=='autre'),xs=sh.filter(x=>x.cat==='autre');
+      const body=(ps.length?ps.map(x=>`<span class="cp" style="${tint(esc(col(x)))}">${esc(x.code)}</span>`).join(''):pd?'<span class="cp">—</span>':'<span class="dot"></span>')+(pd?'<span class="pdg" aria-hidden="true">⏳</span>':'')+(sp.length?'<span class="swg" aria-hidden="true">⇄</span>':'');
+      h+=`<td class="${isWE(k)?'we':''} ${k===TK?'today':''}"><button class="cell c2${ps.length===2?' duo':ps.length>2?' duo trio':''}${w.length?' warn':''}${pd?' pend':''}${sp.length?' swp':''}" data-k="${k}" data-d="${esc(doc.id)}" ${pd?`title="Proposition du secrétariat en attente · actuellement : ${esc(lblv(pd.old_post))}"`:sp.length?`title="Échange en attente · ${esc(sp.map(swTxt).join(' ; '))}"`:''} aria-label="${esc(doc.name)}, ${D(k).getDate()} ${MO[D(k).getMonth()]}${all.length?', '+esc(all.map(x=>x.label).join(' + ')):', libre'}${doc.intern&&iwOf(k,doc.id)?', '+esc(iwOf(k,doc.id)):''}${pd?', proposition en attente : '+esc(lblv(pd.new_post)):''}${sp.length?', échange en attente':''}">${body}${xs.length?`<i class="xd" style="background:${esc(col(xs[0]))}"></i>`:''}${doc.intern&&iwOf(k,doc.id)?`<span class="iw">${esc(iwOf(k,doc.id))}</span>`:''}</button></td>`;
     }
     h+='</tr>';
   }
@@ -1308,6 +1313,13 @@ $('dClz').addEventListener('click',async e=>{const a=e.target.closest('[data-clz
   else if(kind){S.closures.push({r,from:k,to:k,why:CLZK.inst,kind:'inst'});save();clzDone(k,CLZK.inst+' · '+rnm(r)+' le '+fDay(k))}
   else{save();clzDone(k,x.textContent.startsWith('Retirer')?'Proposition retirée':(r==='bloc'?'Bloc':rnm(r))+' rouvert le '+fDay(k))}});
 // encadré « Fermetures à valider » (onglet Équipe) pour le chef de service et le référent
+function renderPdBox(){const el=$('pdBox');if(!el)return;
+  const cs=(typeof CHG!=='undefined'?CHG:[]).filter(r=>r.status==='proposed'&&r.day>=TK).map(r=>({k:r.day,t:'sec',h:`<div class="m">📝 <span class="dtag">${esc(fDay(r.day))}</span> ${esc(DOC(r.doc_id)?.name||'?')} : ${esc(lblv(r.old_post))} → <b>${esc(lblv(r.new_post))}</b></div><small>Proposé par ${esc(r.by_name||'le secrétariat')} · en attente de réponse du médecin</small>`}));
+  const ss=swList().filter(x=>x.status==='proposed'&&(x.day_a>=TK||(x.day_b||'')>=TK)).map(x=>({k:x.day_a,t:'sw',h:`<div class="m">⇄ <span class="dtag">${esc(fDay(x.day_a))}</span> ${esc(swTxt(x))}</div><small>Échange entre collègues · en attente de réponse de ${esc(DOC(x.to_doc)?.name||'?')}</small>`}));
+  const L=[...cs,...ss].sort((a,b)=>a.k<b.k?-1:1);
+  if(!L.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
+  el.innerHTML=`<div class="wfc alb pdb"><b>Changements en attente · ${L.length}</b><p class="note" style="margin:4px 0 0">Pas encore appliqués au planning. Dans la grille : <span class="lg pd">⏳ secrétariat</span> <span class="lg sw">⇄ échange</span></p><ul>${L.map(o=>`<li class="${o.t}">${o.h}<div class="acts"><button class="tb" data-pdd="${o.k}">Voir le jour</button></div></li>`).join('')}</ul></div>`}
+$('pdBox').addEventListener('click',e=>{const b=e.target.closest('[data-pdd]');if(b)openDay(b.dataset.pdd)});
 function renderClzBox(){const el=$('clzBox');if(!el)return;const L=(isChief||canAdmin)?(S.closures||[]).filter(c=>c.st==='prop'&&(c.to||c.from)>=TK).sort((a,b)=>a.from<b.from?-1:1):[];
   if(!L.length){el.hidden=true;el.innerHTML='';return}el.hidden=false;
   el.innerHTML=`<div class="wfc alb clzb" id="fermetures"><b>Fermetures à valider · ${L.length}</b><p class="note" style="margin:4px 0 0">${isChief?'Proposées par le référent faute de personnel. Ouvrez le jour pour valider ou refuser.':'En attente de validation par le chef de service.'}</p><ul>${L.map(c=>`<li><div class="m">⏳ <span class="dtag">${esc(fDay(c.from))}</span> ${esc(rnm(c.r))} : personne disponible</div><small>${c.by?'Proposée par '+esc(c.by):'Proposée'}</small><div class="acts"><button class="tb${isChief?' pri':''}" data-clzd="${c.from}">${isChief?'Valider ou refuser':'Voir le jour'}</button></div></li>`).join('')}</ul></div>`}
@@ -1815,6 +1827,8 @@ let SW=[],SWE={},HASSW=true,swScope='me',swTodo0=0;
 const swList=()=>REMOTE?SW:(S.swaps||[]);
 const swEv=id=>REMOTE?(SWE[id]||[]):((S.swapEv||{})[id]||[]);
 const swOk=()=>REMOTE?(HASSW&&!isSec&&!!prof&&!!prof.doc_id&&U.me===prof.doc_id):!!U.me;
+const swPend=(k,d)=>swList().filter(x=>x.status==='proposed'&&((x.day_a===k||x.day_b===k)&&(x.from_doc===d||x.to_doc===d)));
+const swTxt=x=>`${DOC(x.from_doc)?.name||'?'} propose à ${DOC(x.to_doc)?.name||'?'} : ${P(x.post_a)?.label||x.post_a} du ${fD(x.day_a)}${x.post_b?' contre '+(P(x.post_b)?.label||x.post_b)+' du '+fD(x.day_b):' (cession)'}`;
 const swPosts=(k,d)=>PS(k,d).filter(p=>['travail','garde','astreinte'].includes(p.cat));
 const fD=k=>D(k).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const SWST={proposed:'En attente de réponse',applied:'Accepté et appliqué',refused:'Refusé',cancelled:'Annulé',reverted:'Annulé par l\'administrateur',accepted:'Accepté',rejected:'Rejeté'};
@@ -1824,7 +1838,7 @@ async function loadSwaps(){
     if(a.error){HASSW=false;return renderSwBadge()}HASSW=true;SW=a.data||[];
     const L=SW.map(x=>x.id);SWE={};if(L.length){const e=await sb.from('swap_events').select('*').in('swap_id',L).order('at');if(!e.error)for(const r of e.data||[])(SWE[r.swap_id]=SWE[r.swap_id]||[]).push(r)}
   }catch(e){HASSW=false}
-  renderSwBadge();if($('dSwL').open)renderSwL();
+  renderSwBadge();if($('dSwL').open)renderSwL();if(tab==='Team')render();
 }
 function renderSwBadge(){
   const ok=swOk()||(canAdmin&&(!REMOTE||HASSW));$('mSw').hidden=!ok||!U.me&&!canAdmin;
@@ -2193,7 +2207,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.59 (4 déc.)';
+const APPV='2027.60 (9 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
