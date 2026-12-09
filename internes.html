@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://rtnnmrkjeogftfbzjvjz.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e7490">
+<title>Planning des internes</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef4f6,#0b161c);--card:light-dark(#fff,#14232b);--ink:light-dark(#122630,#e4eef2);--mut:light-dark(#5b6f78,#93a8b1);--line:light-dark(#dbe5e9,#243a44);--band:#0e7490;--soft:light-dark(#eef5f7,#1a2d36)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 18px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+.who{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.who button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.who button[aria-pressed=true]{background:var(--band);color:#fff;border-color:transparent}
+.day{background:var(--card);border-radius:16px;padding:12px 14px;margin:0 0 10px;box-shadow:0 1px 2px rgb(0 0 0/.05),0 4px 14px rgb(0 0 0/.05)}
+.day.today{box-shadow:inset 0 0 0 2px var(--band),0 4px 14px rgb(0 0 0/.05)}
+.day h2{margin:0 0 6px;font-size:16px}
+.me{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.me b{margin-right:2px}
+.tag{display:inline-block;font-size:12.5px;font-weight:800;border-radius:8px;padding:2px 8px;background:#e8e1f7;color:#4c2a85}
+.tag.b1{background:#dbe6fb;color:#1e3a8a}.tag.cs{background:#ece4fb;color:#5b21b6}.tag.g{background:#fbe0e3;color:#9f1239}
+.row{display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.row span:first-child{min-width:140px;color:var(--mut);font-weight:600}
+.row.bloc span:last-child{font-weight:700}
+.clz{margin:6px 0 0;padding:6px 10px;border-radius:10px;background:#fdf0e3;color:#7a4a12;font-size:14px}
+.empty,.err{background:var(--card);border-radius:16px;padding:16px;color:var(--mut)}.err{color:#b42318}
+small.foot{display:block;color:var(--mut);margin-top:14px;text-align:center}
+</style>
+</head>
+<body>
+<header><h1>Planning des internes</h1><p>Vos jours et qui est présent avec vous (bloc, consultation, garde).</p></header>
+<main><div id="who" class="who"></div><div id="list"><p class="empty">Chargement…</p></div><small class="foot">Lien personnel au service : ne le partagez pas en dehors des internes.</small></main>
+<script>
+{
+const CFG={url:"https://rtnnmrkjeogftfbzjvjz.supabase.co",key:"sb_publishable_R0K5nCstZX-KOe9o3OY2AQ_2xqUDfV6"};
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tok=(new URLSearchParams(location.hash.slice(1))).get('t')||'';
+const TK=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+const fD=k=>{const t=new Date(k+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return t[0].toUpperCase()+t.slice(1)};
+let DATA=null,me=localStorage.getItem('intern-me')||'';
+const cls=c=>c==='BLOC'?'b1':/^CS/.test(c)?'cs':/^G/.test(c)?'g':'';
+function paint(){
+  const days=DATA.days||[],names=[...new Set(days.flatMap(d=>d.interns.map(i=>i.who)))].sort((a,b)=>a.localeCompare(b,'fr'));
+  if(me&&!names.includes(me))me='';
+  $('who').innerHTML=names.length>1?['',...names].map(n=>`<button data-n="${esc(n)}" aria-pressed="${n===me}">${n?esc(n):'Tous'}</button>`).join(''):'';
+  const L=days.map(d=>({...d,interns:d.interns.filter(i=>!me||i.who===me)})).filter(d=>d.interns.length);
+  if(!L.length){$('list').innerHTML='<p class="empty">Aucun jour programmé pour le moment.</p>';return}
+  $('list').innerHTML=L.map(d=>{
+    const g={};for(const t of d.team)(g[t.post]=g[t.post]||{code:t.code,n:[]}).n.push(t.name);
+    const order=Object.entries(g).sort((a,b)=>(b[1].code==='BLOC')-(a[1].code==='BLOC')||a[0].localeCompare(b[0],'fr'));
+    const cl=(DATA.closures||[]).filter(c=>c.from<=d.day&&d.day<=c.to).map(c=>{const r=c.r==='bloc'?'Bloc':((DATA.rooms||[]).find(x=>x.id===c.r)||{}).name||'Salle';return `<p class="clz">🔒 ${esc(r)} : ${esc(c.why||'fermé')}${c.note?' · '+esc(c.note):''}</p>`}).join('');
+    return `<section class="day${d.day===TK?' today':''}"><h2>${esc(fD(d.day))}${d.day===TK?' · aujourd’hui':''}</h2>
+      ${d.interns.map(i=>`<div class="me"><b>${esc(i.who)}</b>${i.posts.map(p=>`<span class="tag ${cls(p)}">${esc(p)}</span>`).join('')}</div>`).join('')}
+      ${order.length?order.map(([lab,o])=>`<div class="row${o.code==='BLOC'?' bloc':''}"><span>${esc(lab)}</span><span>${o.n.map(esc).join(', ')}</span></div>`).join(''):'<div class="row"><span>Présents</span><span>personne n’est encore affecté</span></div>'}${cl}</section>`}).join('')}
+$('who').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;me=b.dataset.n;localStorage.setItem('intern-me',me);paint()});
+(async()=>{
+  if(!tok){$('list').innerHTML='<p class="err">Lien incomplet : demandez le lien à jour au référent.</p>';return}
+  try{const r=await fetch(CFG.url+'/rest/v1/rpc/intern_view',{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.key,Authorization:'Bearer '+CFG.key},body:JSON.stringify({p_token:tok})});
+    const j=await r.json();if(!r.ok)throw new Error(/invalide|expir/i.test(j.message||'')?'Ce lien n’est plus valable : demandez le nouveau lien au référent.':(j.message||'Erreur '+r.status));
+    DATA=j;paint()}
+  catch(e){$('list').innerHTML=`<p class="err">${esc(e.message||e)}</p>`}
+})();
+}
+</script>
+</body>
+</html>

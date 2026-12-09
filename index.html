@@ -851,6 +851,12 @@ table.g2{border-collapse:separate;border-spacing:0}
   <p class="note">Créez les comptes dans Supabase (Authentication, Add user, avec mot de passe initial), puis activez-les ici. Un compte non activé ne voit rien.</p>
   <div class="accts" id="accts"></div>
 </details>
+<details class="remote adm" id="ilBox">
+  <summary>Lien des internes</summary>
+  <p class="note">Une page sans compte pour les internes : leurs jours programmés sur la ligne Interne, et qui est présent ce jour-là (bloc, consultation, garde). Aucune heure, aucun décompte. Renouvelez le lien à chaque changement d'internes : l'ancien cesse aussitôt de fonctionner.</p>
+  <div id="ilUrl" class="note" style="word-break:break-all;font-weight:600"></div>
+  <div class="acts"><button class="tb" id="ilCopy" hidden>Copier le lien</button><button class="tb" id="ilNew">Créer le lien</button></div>
+</details>
 <details class="remote">
   <summary>Mon compte</summary>
   <p id="acct"></p>
@@ -1977,6 +1983,14 @@ async function pull(){
   S=norm(Object.assign({},st.data.data,{plan,notes}));baseN=clone(notes);lastAt=st.data.updated_at;
   base=clone(plan);baseCfg=cfgOf(S);ls(KEY+'-cache',{S,U});renderEditors();render();
 }
+// lien des internes (page internes.html, jeton secret dans l'adresse)
+const ilHref=t=>new URL('internes.html#t='+t,location.href.split('#')[0]).href;
+async function loadIl(){if(!REMOTE||!sb||!canAdmin)return;const {data,error}=await sb.rpc('get_intern_link');
+  if(error){$('ilUrl').textContent='En attente de la mise à jour du serveur (SQL à exécuter).';$('ilNew').hidden=true;return}
+  $('ilUrl').textContent=data?ilHref(data):'Pas encore de lien.';$('ilCopy').hidden=!data;$('ilNew').textContent=data?'Renouveler le lien':'Créer le lien';$('ilNew').hidden=false}
+$('ilNew').onclick=async()=>{const b=$('ilNew');if(b.textContent.startsWith('Renouveler')&&!twoTap(b,'Confirmer : l\'ancien lien ne marchera plus'))return;b.disabled=true;
+  const {error}=await sb.rpc('rotate_intern_link');b.disabled=false;if(error){sync('Impossible : '+error.message,true);return}await loadIl();sync('Lien des internes prêt')};
+$('ilCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('ilUrl').textContent);sync('Lien copié')}catch(_){sync('Copie impossible : sélectionnez le lien à la main',true)}};
 async function loadAccts(){
   if(!canAdmin)return;const {data,error}=await sb.from('profiles').select('id,email,display_name,role,active,doc_id').order('created_at');
   if(error){$('accts').textContent='Liste indisponible : '+error.message;return}
@@ -1997,7 +2011,7 @@ async function afterLogin(){
   if(!p.active){await sb.auth.signOut();return showAuth('Votre compte n\'est pas encore activé. Demandez à l\'administrateur du planning de l\'activer.')}
   U=Object.assign({mode:'w',colors:{}},p.prefs);isChief=p.role==='chief';canEdit=!isChief;canAdmin=p.role==='admin';isSec=p.role==='secretary';if(p.doc_id&&!isSec&&!isChief)U.me=p.doc_id;else if(!canAdmin&&!isSec)U.me='';
   $('acct').textContent=(p.display_name||user.email)+' · '+user.email+' · '+(canAdmin?'administrateur':isSec?'secrétaire':'membre');
-  await pull();startApp();lkStart();clearNotifs();presence();sync('À jour');loadAccts();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();loadAl();alLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#fermetures'){history.replaceState(null,'',location.pathname);showTab('Team');setTimeout(()=>$('clzBox').scrollIntoView({block:'center'}),400)}if(location.hash==='#alertes'){history.replaceState(null,'',location.pathname);showTab('Team');setTimeout(()=>$('alBox').scrollIntoView({block:'center'}),400)}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
+  await pull();startApp();lkStart();clearNotifs();presence();sync('À jour');loadAccts();loadIl();loadSwaps();loadAccList();pushRefresh();loadChat();chatLive();loadChg();chgLive();loadAl();alLive();if(location.hash==='#echanges'){history.replaceState(null,'',location.pathname);openSwL()}if(location.hash==='#modifs'){history.replaceState(null,'',location.pathname);showTab(isSec?'Team':'Me')}if(location.hash==='#fermetures'){history.replaceState(null,'',location.pathname);showTab('Team');setTimeout(()=>$('clzBox').scrollIntoView({block:'center'}),400)}if(location.hash==='#alertes'){history.replaceState(null,'',location.pathname);showTab('Team');setTimeout(()=>$('alBox').scrollIntoView({block:'center'}),400)}if(location.hash==='#chat'){history.replaceState(null,'',location.pathname);showTab('Chat')}
   sb.channel('planning')
    .on('postgres_changes',{event:'*',schema:'public',table:'swaps'},()=>loadSwaps())
    .on('postgres_changes',{event:'*',schema:'public',table:'assignments'},pl=>{
@@ -2207,7 +2221,7 @@ $('lkOn').onclick=()=>{lkFirst='';lkShow('set1','Choisissez un code à 4 chiffre
 $('lkOff').onclick=e=>{if(!twoTap(e.currentTarget,'Sûr ?'))return;lkClear();lkInfo();sync('Verrouillage désactivé sur cet appareil')};
 $('logout').onclick=async()=>{lkClear();try{await sb.auth.signOut()}catch(e){}try{localStorage.removeItem(KEY+'-cache')}catch(e){}location.reload()};
 boot();
-const APPV='2027.60 (9 déc.)';
+const APPV='2027.61 (9 déc.)';
 if('serviceWorker' in navigator&&location.protocol==='https:'){try{
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
